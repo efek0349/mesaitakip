@@ -5,6 +5,7 @@ import { useTheme, FontScale } from '../../hooks/useTheme';
 import { APP_VERSION } from '../../constants';
 import { useSettingsLogic, SettingsTab } from '../../hooks/useSettingsLogic';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
+import { useReminderPermissions } from '../../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../../utils/dateUtils';
 
 interface SettingsWin95Props {
@@ -59,6 +60,8 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
     applyTaxCalcResultToSalary,
     resetTaxSettingsToDefault,
   } = useSettingsLogic(isOpen, onClose, currentDate);
+
+  const reminderPermissions = useReminderPermissions();
 
   const position = useModalCenterPosition(360);
 
@@ -487,12 +490,23 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                   Brüt maaşınızı girin; gelir vergisi dilimi otomatik tespit edilir.
                 </p>
 
+                <Checkbox
+                  checked={formData.useOfficialRates ?? true}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('useOfficialRates', e.target.checked as any)}
+                  label="Resmi Oranları Otomatik Kullan"
+                />
+                <div style={{ fontSize: '0.5rem', opacity: 0.7, marginBottom: 6, marginTop: 2 }}>
+                  {(formData.useOfficialRates ?? true)
+                    ? (formData.ratesLastUpdated ? `Kaynak: rates.json · Son güncelleme ${formData.ratesLastUpdated}` : 'Kaynak: rates.json (ilk senkron bekleniyor)')
+                    : 'Kapalı — değerleri aşağıdan elle giriyorsunuz'}
+                </div>
+
                 <details open style={{ marginBottom: 6 }}>
                   <summary style={{ fontSize: '0.5625rem', fontWeight: 700, cursor: 'pointer' }}>Vergi Dilimleri / Asgari Ücret (Değiştir)</summary>
                   <div style={{ marginTop: 6 }}>
                     <div style={{ fontSize: '0.5625rem', marginBottom: 2 }}>Asgari Ücret (Brüt)</div>
                     <div style={{ position: 'relative', marginBottom: 6 }}>
-                      <Input type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} style={{ width: '100%', paddingRight: 16 }} />
+                      <Input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} style={{ width: '100%', paddingRight: 16 }} />
                       <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', fontSize: '0.5625rem', fontWeight: 700, color: '#5a5a5a', pointerEvents: 'none' }}>₺</span>
                     </div>
 
@@ -501,14 +515,14 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                         <div>
                           <div style={{ fontSize: '0.5rem', marginBottom: 2, opacity: 0.7 }}>{n}. Dilim Üst Sınırı</div>
                           <div style={{ position: 'relative' }}>
-                            <Input type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} style={{ width: '100%', paddingRight: 16 }} />
+                            <Input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} style={{ width: '100%', paddingRight: 16 }} />
                             <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', fontSize: '0.5rem', fontWeight: 700, color: '#5a5a5a', pointerEvents: 'none' }}>₺</span>
                           </div>
                         </div>
                         <div>
                           <div style={{ fontSize: '0.5rem', marginBottom: 2, opacity: 0.7 }}>{n}. Dilim Oranı</div>
                           <div style={{ position: 'relative' }}>
-                            <Input type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} style={{ width: '100%', paddingRight: 14 }} />
+                            <Input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} style={{ width: '100%', paddingRight: 14 }} />
                             <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', fontSize: '0.5rem', fontWeight: 700, color: '#5a5a5a', pointerEvents: 'none' }}>%</span>
                           </div>
                         </div>
@@ -518,7 +532,7 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                     <div style={{ marginBottom: 6 }}>
                       <div style={{ fontSize: '0.5rem', marginBottom: 2, opacity: 0.7 }}>5. Dilim Oranı (Sınırsız)</div>
                       <div style={{ position: 'relative', width: '50%' }}>
-                        <Input type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} style={{ width: '100%', paddingRight: 14 }} />
+                        <Input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} style={{ width: '100%', paddingRight: 14 }} />
                         <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', fontSize: '0.5rem', fontWeight: 700, color: '#5a5a5a', pointerEvents: 'none' }}>%</span>
                       </div>
                     </div>
@@ -750,6 +764,30 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
 
               <Frame boxShadow="in" style={{ padding: 6 }}>
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>HATIRLATICILAR</div>
+
+                {reminderPermissions.needsAttention && (
+                  <Frame boxShadow="out" style={{ padding: 6, marginBottom: 6, background: '#fff0f0' }}>
+                    <div style={{ fontSize: '0.5625rem', fontWeight: 700, color: '#a00', marginBottom: 4 }}>
+                      ⚠ Hatırlatıcılar geç gelebilir
+                    </div>
+                    <div style={{ fontSize: '0.5rem', color: '#a00', marginBottom: 4 }}>
+                      Zamanında gelmesi için aşağıdaki izin(ler)i ver:
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {!reminderPermissions.exactAlarmGranted && (
+                        <Button onClick={reminderPermissions.openExactAlarmSettings} style={{ fontSize: '0.5625rem' }}>
+                          Alarmlar ve Hatırlatıcılar iznini aç
+                        </Button>
+                      )}
+                      {!reminderPermissions.batteryOptimizationIgnored && (
+                        <Button onClick={reminderPermissions.openBatteryOptimizationSettings} style={{ fontSize: '0.5625rem' }}>
+                          Pil optimizasyonundan hariç tut
+                        </Button>
+                      )}
+                    </div>
+                  </Frame>
+                )}
+
                 <Checkbox
                   checked={!!formData.salaryReminderEnabled}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('salaryReminderEnabled', e.target.checked as any)}
@@ -787,6 +825,13 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                     <p style={{ fontSize: '0.5rem', marginTop: 2, opacity: 0.7, gridColumn: '1 / -1' }}>
                       31 gibi kısa aylarda olmayan bir gün seçilirse, o ayın son gününde hatırlatılır.
                     </p>
+                    <div style={{ gridColumn: '1 / -1', marginTop: 2 }}>
+                      <Checkbox
+                        checked={formData.salaryReminderSkipWeekend ?? true}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('salaryReminderSkipWeekend', e.target.checked as any)}
+                        label="Hafta sonuna denk gelirse en yakın iş gününe kaydır"
+                      />
+                    </div>
                   </div>
                 )}
 

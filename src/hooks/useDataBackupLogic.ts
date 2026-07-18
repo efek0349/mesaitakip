@@ -44,6 +44,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
+  const [driveSessionExpired, setDriveSessionExpired] = useState(false);
   const [backups, setBackups] = useState<DriveFile[]>([]);
   const [showPasteArea, setShowPasteArea] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -81,13 +82,23 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
       const existingUser = googleDriveService.getUser();
       if (existingUser) {
         setGoogleUser(existingUser);
+        setDriveSessionExpired(false);
         refreshBackupList();
       } else {
         setLoading(true);
         googleDriveService.init()
-          .then(user => {
+          .then(async (user) => {
             setGoogleUser(user);
-            if (user) refreshBackupList();
+            if (user) {
+              setDriveSessionExpired(false);
+              refreshBackupList();
+            } else {
+              // Kullanıcı yok — ama daha önce bağlanmış mıydı? Öyleyse bu
+              // "hiç bağlanmadı" değil, "oturumu (refresh token) düşmüş"
+              // demek — UI'da farklı bir mesaj gösterilecek.
+              const wasConnected = await googleDriveService.wasEverConnected();
+              setDriveSessionExpired(wasConnected);
+            }
           })
           .catch(() => setGoogleUser(null))
           .finally(() => setLoading(false));
@@ -143,6 +154,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     const user = googleDriveService.getUser();
     if (user) {
       setGoogleUser(user);
+      setDriveSessionExpired(false);
       refreshBackupList();
     }
   }, [refreshBackupList]);
@@ -435,6 +447,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     activeTab, setActiveTab,
     message, setMessage, loading,
     googleUser, setGoogleUser,
+    driveSessionExpired,
     backups,
     showPasteArea, setShowPasteArea,
     pasteText, setPasteText,

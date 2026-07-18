@@ -1,11 +1,12 @@
 import React from 'react';
-import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell } from 'lucide-react';
+import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle } from 'lucide-react';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { FontSizeSwitcher } from './FontSizeSwitcher';
 import { APP_VERSION } from '../constants';
 import { TabButton } from './TabButton';
 import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { useSettingsLogic } from '../hooks/useSettingsLogic';
+import { useReminderPermissions } from '../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../utils/dateUtils';
 
 interface SettingsTailwindProps {
@@ -37,6 +38,8 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
     applyTaxCalcResultToSalary,
     resetTaxSettingsToDefault,
   } = useSettingsLogic(isOpen, onClose, currentDate);
+
+  const reminderPermissions = useReminderPermissions();
 
   if (!isOpen) return null;
 
@@ -543,15 +546,37 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     Brüt maaşınızı girin; gelir vergisi dilimi otomatik tespit edilir.
                   </p>
 
+                  <div
+                    className="flex items-center justify-between cursor-pointer bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-2.5"
+                    onClick={() => handleInputChange('useOfficialRates', !(formData.useOfficialRates ?? true))}
+                  >
+                    <div>
+                      <span className="block text-[0.6875rem] font-semibold text-gray-600 dark:text-gray-300 leading-none">Resmi Oranları Otomatik Kullan</span>
+                      <span className="block text-[0.625rem] text-gray-400 mt-1 leading-none">
+                        {(formData.useOfficialRates ?? true)
+                          ? (formData.ratesLastUpdated ? `Kaynak: rates.json · Son güncelleme ${formData.ratesLastUpdated}` : 'Kaynak: rates.json (ilk senkron bekleniyor)')
+                          : 'Kapalı — değerleri aşağıdan elle giriyorsunuz'}
+                      </span>
+                    </div>
+                    <div className={`w-9 h-[1.1rem] rounded-full relative transition-colors flex-shrink-0 ${(formData.useOfficialRates ?? true) ? 'bg-indigo-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
+                      <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${(formData.useOfficialRates ?? true) ? 'left-5' : 'left-0.5'}`} />
+                    </div>
+                  </div>
+
                   <details className="group" open>
                     <summary className="text-[0.5625rem] font-black text-indigo-500 dark:text-indigo-400 uppercase cursor-pointer select-none">
                       Vergi Dilimleri / Asgari Ücret (Değiştir)
                     </summary>
                     <div className="mt-2 space-y-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 p-2.5">
+                      {(formData.useOfficialRates ?? true) && (
+                        <p className="text-[0.5625rem] text-indigo-500 dark:text-indigo-400 font-bold italic px-0.5">
+                          Bu alanlar otomatik güncellendiği için düzenlemeye kapalı. Elle düzenlemek için yukarıdaki anahtarı kapatın.
+                        </p>
+                      )}
                       <div className="space-y-1">
                         <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">Asgari Ücret (Brüt)</label>
                         <div className="relative">
-                          <input type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
                           <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.625rem]">₺</span>
                         </div>
                       </div>
@@ -561,14 +586,14 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           <div className="space-y-1">
                             <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">{n}. Dilim Üst Sınırı</label>
                             <div className="relative">
-                              <input type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
                               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">₺</span>
                             </div>
                           </div>
                           <div className="space-y-1">
                             <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">{n}. Dilim Oranı</label>
                             <div className="relative">
-                              <input type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
                               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">%</span>
                             </div>
                           </div>
@@ -578,7 +603,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       <div className="space-y-1 w-1/2">
                         <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">5. Dilim Oranı (Sınırsız)</label>
                         <div className="relative">
-                          <input type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
                           <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">%</span>
                         </div>
                       </div>
@@ -831,6 +856,38 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Hatırlatıcılar</h3>
+
+                {reminderPermissions.needsAttention && (
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-2xl p-3 space-y-2 shadow-sm">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
+                      <p className="text-[0.6875rem] text-red-700 dark:text-red-300 leading-snug">
+                        Hatırlatıcıların <span className="font-semibold">geç gelmesini</span> önlemek için aşağıdaki izin(ler)i vermen önerilir:
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-1.5 pl-6">
+                      {!reminderPermissions.exactAlarmGranted && (
+                        <button
+                          type="button"
+                          onClick={reminderPermissions.openExactAlarmSettings}
+                          className="text-left text-[0.6875rem] font-semibold text-red-700 dark:text-red-300 underline underline-offset-2"
+                        >
+                          Alarmlar ve Hatırlatıcılar iznini aç →
+                        </button>
+                      )}
+                      {!reminderPermissions.batteryOptimizationIgnored && (
+                        <button
+                          type="button"
+                          onClick={reminderPermissions.openBatteryOptimizationSettings}
+                          className="text-left text-[0.6875rem] font-semibold text-red-700 dark:text-red-300 underline underline-offset-2"
+                        >
+                          Pil optimizasyonundan hariç tut →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
                   <div
                     className="flex items-center justify-between cursor-pointer"
@@ -882,6 +939,19 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       <p className="col-span-2 text-[0.625rem] text-gray-400 leading-tight pl-1">
                         31 gibi kısa aylarda olmayan bir gün seçilirse, o ayın son gününde hatırlatılır.
                       </p>
+
+                      <div
+                        className="col-span-2 flex items-center justify-between cursor-pointer pt-1"
+                        onClick={() => handleInputChange('salaryReminderSkipWeekend', !(formData.salaryReminderSkipWeekend ?? true))}
+                      >
+                        <div>
+                          <span className="block text-[0.6875rem] font-semibold text-gray-600 dark:text-gray-300 leading-none">Hafta Sonuna Denk Gelirse Kaydır</span>
+                          <span className="block text-[0.625rem] text-gray-400 mt-1 leading-none">Cumartesi ise Cuma'ya, Pazar ise Pazartesi'ye kayar</span>
+                        </div>
+                        <div className={`w-9 h-[1.1rem] rounded-full relative transition-colors flex-shrink-0 ${(formData.salaryReminderSkipWeekend ?? true) ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
+                          <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${(formData.salaryReminderSkipWeekend ?? true) ? 'left-5' : 'left-0.5'}`} />
+                        </div>
+                      </div>
                     </div>
                   )}
 

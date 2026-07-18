@@ -39,6 +39,7 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
     activeTab, setActiveTab,
     message, loading,
     googleUser, setGoogleUser,
+    driveSessionExpired,
     backups,
     showPasteArea, setShowPasteArea,
     pasteText, setPasteText,
@@ -170,11 +171,13 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
                   </div>
                 ) : (
                   <div style={{ textAlign: 'center', padding: 8 }}>
-                    <p style={{ fontSize: '0.625rem', marginBottom: 10 }}>
-                      Bulut yedeklerini yönetmek için Google Drive hesabınızla bağlanmanız gerekmektedir.
+                    <p style={{ fontSize: '0.625rem', marginBottom: 10, color: driveSessionExpired ? '#a00' : undefined, fontWeight: driveSessionExpired ? 700 : undefined }}>
+                      {driveSessionExpired
+                        ? '⚠ Google Drive bağlantının süresi doldu. Yedeklerine erişmek için tekrar bağlanman gerekiyor.'
+                        : 'Bulut yedeklerini yönetmek için Google Drive hesabınızla bağlanmanız gerekmektedir.'}
                     </p>
                     <Button onClick={handleGoogleSignIn} style={{ width: '100%', fontSize: '0.625rem', padding: '6px 0' }}>
-                      GOOGLE İLE BAĞLAN
+                      {driveSessionExpired ? 'TEKRAR BAĞLAN' : 'GOOGLE İLE BAĞLAN'}
                     </Button>
                   </div>
                 )}

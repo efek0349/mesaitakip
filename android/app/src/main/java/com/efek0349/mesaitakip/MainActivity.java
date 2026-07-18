@@ -13,6 +13,8 @@ import com.efek0349.mesaitakip.plugins.SalaryReminderPlugin;
 import com.efek0349.mesaitakip.plugins.WorkEndReminderPlugin;
 import com.efek0349.mesaitakip.plugins.ReminderExclusionsPlugin;
 import com.efek0349.mesaitakip.plugins.AutoBackupSchedulerPlugin;
+import com.efek0349.mesaitakip.plugins.ReminderPermissionsPlugin;
+import com.efek0349.mesaitakip.holidays.HolidaySyncScheduler;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -23,7 +25,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WorkEndReminderPlugin.class);
         registerPlugin(ReminderExclusionsPlugin.class);
         registerPlugin(AutoBackupSchedulerPlugin.class);
+        registerPlugin(ReminderPermissionsPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // Resmi/dini tatil verisini uygulama kapalıyken de periyodik olarak
+        // taze tutmak için (bkz. HolidaySyncWorker.kt). Kullanıcıya açık bir
+        // ayar sunulmuyor, bu yüzden JS'ten çağrı beklemeden burada
+        // kuruluyor — WorkManager KEEP politikasıyla bu çağrı her açılışta
+        // ucuz ve zararsızdır.
+        HolidaySyncScheduler.ensureScheduled(this);
 
         // Ana ekrandaki "Mesai Ekle" widget'ı, "Ekle" işleminden sonra kısa bir
         // bilgilendirme bildirimi gösteriyor (bkz. MesaiWidgetProvider.kt).

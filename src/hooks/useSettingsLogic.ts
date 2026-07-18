@@ -33,6 +33,7 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
     shiftStartDate: settings.shiftStartDate ?? new Date().toISOString().split('T')[0],
     shiftInitialType: settings.shiftInitialType ?? 'day',
     severanceCeiling: settings.severanceCeiling ?? 64948.77,
+    useOfficialRates: settings.useOfficialRates ?? true,
     severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
     severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
     usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
@@ -69,6 +70,7 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
         shiftStartDate: shiftForDate?.startDate || settings.shiftStartDate || new Date().toISOString().split('T')[0],
         shiftInitialType: shiftForDate?.initialType || settings.shiftInitialType || 'day',
         severanceCeiling: settings.severanceCeiling ?? 64948.77,
+        useOfficialRates: settings.useOfficialRates ?? true,
         severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
         severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
         usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
@@ -174,6 +176,9 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
       const newType = value as '2-shift' | '3-shift';
       setFormData(prev => {
         const next = { ...prev, shiftSystemType: newType };
+        // Sistem tipi değişince önceki tipin saat anahtarları (örn. 3 vardiyadan
+        // kalan "night") karışmasın diye temizleyip, yeni tip için standart
+        // varsayılanları dolduruyoruz.
         if (newType === '3-shift') {
           next.defaultStartTime = '08:05';
           next.defaultEndTime = '16:35';
@@ -181,11 +186,31 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
         } else {
           next.defaultStartTime = '08:05';
           next.defaultEndTime = '18:05';
+          next.shiftStartTimes = { day: '08:05', night: '20:05' };
         }
         next.isSaturdayWork = isSaturdayWorkday(next);
         const gross = calculateDailyGrossHours(next.defaultStartTime, next.defaultEndTime);
         next.dailyWorkingHours = calculateEffectiveHours(gross, next.deductBreakTime);
         return next;
+      });
+      return;
+    }
+
+    if (field === 'shiftSystemEnabled' && value === true) {
+      // Vardiya sistemi ilk kez açılıyor: kullanıcı "Gece" (veya 3 vardiyada
+      // "Öğle"/"Gece") alanına hiç dokunmadan kaydederse eksik kalmasın diye,
+      // o an seçili sistem tipi için eksik olan saat anahtarlarını (varsa
+      // kullanıcının girdiği değerlere dokunmadan) makul varsayılanla dolduruyoruz.
+      setFormData(prev => {
+        const type = prev.shiftSystemType || '2-shift';
+        const defaults = type === '3-shift'
+          ? { morning: '08:05', afternoon: '16:05', night: '00:05' }
+          : { day: '08:05', night: '20:05' };
+        return {
+          ...prev,
+          shiftSystemEnabled: true,
+          shiftStartTimes: { ...defaults, ...(prev.shiftStartTimes || {}) }
+        };
       });
       return;
     }

@@ -38,6 +38,13 @@ const REFRESH_TOKEN_KEY = 'gd_refresh';
 const EXPIRES_AT_KEY   = 'gd_exp';
 const USER_KEY         = 'gd_user';
 const CODE_VERIFIER_KEY = 'gd_cv';
+// Otomatik oturum sonlanması (refresh token geçersiz oldu) ile kullanıcının
+// KENDİ isteğiyle bağlantıyı kesmesini ayırt etmek için: bu flag ilk
+// bağlantıda set edilir ve sadece disconnect() (manuel "çıkış") sırasında
+// temizlenir — signOut() (otomatik/oturum düşmesi) buna dokunmaz. Böylece
+// UI, "hiç bağlanmadı" ile "bağlıydı ama oturumu düştü" durumunu
+// birbirinden ayırıp kullanıcıyı doğru şekilde uyarabilir.
+const EVER_CONNECTED_KEY = 'gd_ever_connected';
 
 export interface GoogleUser {
   email: string;
@@ -181,6 +188,7 @@ class GoogleDriveService {
     this.expiresAt = Date.now() + (Number(data.expires_in || 3600) * 1000);
     await Preferences.set({ key: STORAGE_KEY, value: data.access_token });
     await Preferences.set({ key: EXPIRES_AT_KEY, value: this.expiresAt.toString() });
+    await Preferences.set({ key: EVER_CONNECTED_KEY, value: '1' });
     if (data.refresh_token) {
       await Preferences.set({ key: REFRESH_TOKEN_KEY, value: data.refresh_token });
     }
@@ -308,6 +316,27 @@ class GoogleDriveService {
     await Preferences.remove({ key: USER_KEY });
     await Preferences.remove({ key: CODE_VERIFIER_KEY });
     await Preferences.remove({ key: EXPIRES_AT_KEY });
+    // NOT: EVER_CONNECTED_KEY BİLEREK silinmiyor — bu fonksiyon hem
+    // otomatik oturum-düşmesi hem manuel çıkışta kullanılıyor olabilir;
+    // "daha önce bağlıydı" bilgisini kaybetmemek için sadece disconnect()
+    // bu flag'i temizler.
+  }
+
+  /** Kullanıcının kendi isteğiyle bağlantıyı TAMAMEN kesmesi (manuel "çıkış"). */
+  async disconnect() {
+    await this.signOut();
+    await Preferences.remove({ key: EVER_CONNECTED_KEY });
+  }
+
+  /**
+   * Daha önce en az bir kez başarıyla bağlanılmış mı? init() sonrası
+   * googleUser hâlâ null ise, bu true dönüyorsa demek ki oturum
+   * (refresh token) geçersiz olmuş — kullanıcıya "yeniden bağlan" diye
+   * özel bir uyarı gösterilmeli, "hiç bağlanmadın" değil.
+   */
+  async wasEverConnected(): Promise<boolean> {
+    const { value } = await Preferences.get({ key: EVER_CONNECTED_KEY });
+    return value === '1';
   }
 
   private async apiRequest(url: string, options: RequestInit = {}): Promise<Response> {

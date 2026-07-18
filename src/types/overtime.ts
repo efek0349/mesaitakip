@@ -108,6 +108,13 @@ export interface ReminderSettings {
   salaryReminderDay?: number;   // 1-31 (ayın günü; kısa aylarda o ayın son gününe düşer)
   salaryReminderTime?: string;  // "HH:mm"
   /**
+   * true (varsayılan): hesaplanan gün Cumartesi'ye denk gelirse bir önceki
+   * güne (Cuma), Pazar'a denk gelirse bir sonraki güne (Pazartesi) kaydırılır
+   * — "en yakın iş günü" kuralı. Maaşlar genelde hafta sonu yatmadığı için
+   * varsayılan olarak açık.
+   */
+  salaryReminderSkipWeekend?: boolean;
+  /**
    * O günkü vardiyanın bitişine (getEffectiveShiftTimes ile hesaplanan
    * bitiş saatine) belirli bir süre kala bildirim gönderir. Vardiya
    * sistemi kapalıysa defaultStartTime/defaultEndTime baz alınır.
@@ -130,6 +137,16 @@ export interface TaxSettings {
   taxBracket3Limit?: number; taxBracket3Rate?: number;
   taxBracket4Limit?: number; taxBracket4Rate?: number;
   taxBracket5Rate?: number; // Son dilim sınırsızdır, üst sınırı yoktur
+  /**
+   * true (varsayılan): asgari ücret, kıdem tavanı ve vergi dilimleri
+   * mesaitakip.github.io/rates.json üzerinden OTOMATİK güncellenir —
+   * kullanıcı Resmi Gazete'yi takip etmek zorunda kalmaz (bkz.
+   * useRatesSync.ts). false ise kullanıcı bu ekrandaki değerleri elle
+   * girer/düzenler ve otomatik sync bu alanlara DOKUNMAZ.
+   */
+  useOfficialRates?: boolean;
+  /** rates.json'daki "updated" alanı (YYYY-MM-DD) — UI'da "son güncelleme" göstermek için. */
+  ratesLastUpdated?: string;
 }
 
 // Ana Ayarlar Interface'i

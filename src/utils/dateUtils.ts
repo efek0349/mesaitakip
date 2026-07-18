@@ -574,11 +574,14 @@ export const getShiftType = (date: Date, startDate: Date, initialType: ShiftType
 
   if (systemType === '3-shift') {
     const sequence: ShiftType[] = ['morning', 'afternoon', 'night'];
-    const startIndex = sequence.indexOf(initialType);
+    // initialType tanınmıyorsa (örn. bozuk/eksik veri) indexOf -1 döner; bu durumda
+    // 0'a (ilk vardiya) düşüyoruz — aksi halde negatif modulo yüzünden dizi
+    // index'i undefined dönebilir (bkz. ShiftCalculator.kt'deki aynı koruma).
+    const startIndex = Math.max(0, sequence.indexOf(initialType));
     return sequence[(startIndex + currentWeek) % 3];
   } else {
     const sequence: ShiftType[] = ['day', 'night'];
-    const startIndex = sequence.indexOf(initialType);
+    const startIndex = Math.max(0, sequence.indexOf(initialType));
     return sequence[(startIndex + currentWeek) % 2];
   }
 };

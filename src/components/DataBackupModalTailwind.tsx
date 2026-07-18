@@ -29,6 +29,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
     activeTab, setActiveTab,
     message, setMessage, loading,
     googleUser, setGoogleUser,
+    driveSessionExpired,
     backups,
     showPasteArea, setShowPasteArea,
     pasteText, setPasteText,
@@ -311,7 +312,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                         <button 
 
-                          onClick={() => googleDriveService.signOut().then(() => setGoogleUser(null))}
+                          onClick={() => googleDriveService.disconnect().then(() => setGoogleUser(null))}
 
                           className="p-3 bg-red-50 dark:bg-red-900/30 text-red-500 rounded-xl active:scale-90 transition-transform shadow-sm border border-red-100 dark:border-red-900/30"
 
@@ -413,17 +414,19 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                     <div className="text-center py-6 space-y-5">
 
-                      <div className="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-500 text-white rounded-[28px] flex items-center justify-center mx-auto mb-2 shadow-xl shadow-orange-500/20 relative">
+                      <div className={`w-20 h-20 bg-gradient-to-br ${driveSessionExpired ? 'from-red-400 to-red-500 shadow-red-500/20' : 'from-orange-400 to-orange-500 shadow-orange-500/20'} text-white rounded-[28px] flex items-center justify-center mx-auto mb-2 shadow-xl relative`}>
 
                         <div className="absolute top-1 left-2 right-2 h-1/2 bg-gradient-to-b from-white/30 to-transparent rounded-t-full" />
 
-                        <Cloud size={40} strokeWidth={2.5} />
+                        {driveSessionExpired ? <RefreshCw size={40} strokeWidth={2.5} /> : <Cloud size={40} strokeWidth={2.5} />}
 
                       </div>
 
-                      <p className="text-[0.6875rem] text-gray-500 dark:text-gray-400 leading-relaxed px-6 font-bold uppercase tracking-tight">
+                      <p className={`text-[0.6875rem] leading-relaxed px-6 font-bold uppercase tracking-tight ${driveSessionExpired ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
 
-                        Bulut yedeklerini yönetmek için Google Drive hesabınızla bağlanmanız gerekmektedir.
+                        {driveSessionExpired
+                          ? 'Google Drive bağlantının süresi doldu. Yedeklerine erişmek için tekrar bağlanman gerekiyor.'
+                          : 'Bulut yedeklerini yönetmek için Google Drive hesabınızla bağlanmanız gerekmektedir.'}
 
                       </p>
 
@@ -431,13 +434,13 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                         onClick={handleGoogleSignIn}
 
-                        className="group relative w-full py-4 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-2xl font-black text-sm tracking-widest shadow-lg shadow-orange-500/20 border-b-4 border-orange-800 active:translate-y-1 active:border-b-0 transition-all overflow-hidden"
+                        className={`group relative w-full py-4 bg-gradient-to-br ${driveSessionExpired ? 'from-red-500 to-red-600 border-red-800 shadow-red-500/20' : 'from-orange-500 to-orange-600 border-orange-800 shadow-orange-500/20'} text-white rounded-2xl font-black text-sm tracking-widest shadow-lg border-b-4 active:translate-y-1 active:border-b-0 transition-all overflow-hidden`}
 
                       >
 
                         <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
 
-                        GOOGLE İLE BAĞLAN
+                        {driveSessionExpired ? 'TEKRAR BAĞLAN' : 'GOOGLE İLE BAĞLAN'}
 
                       </button>
 

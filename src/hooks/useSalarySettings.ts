@@ -40,6 +40,7 @@ const defaultSettings: SalarySettings = {
   salaryReminderEnabled: false,
   salaryReminderDay: 1,
   salaryReminderTime: '09:00',
+  salaryReminderSkipWeekend: true,
   workEndReminderEnabled: false,
   workEndReminderMinutesBefore: 5,
   shiftStartTimes: {},
@@ -52,6 +53,7 @@ const defaultSettings: SalarySettings = {
   allowanceStartDate: '',
   employmentStartDate: '',
   severanceCeiling: 64948.77,
+  useOfficialRates: true,
   severanceStampTaxRate: 0.759,
   severanceBaseGross: 33030.00,
   showSeverancePay: false,
@@ -64,6 +66,17 @@ const defaultSettings: SalarySettings = {
   taxBracket4Limit: 5300000, taxBracket4Rate: 35,
   taxBracket5Rate: 40,
   shiftHistory: []
+};
+
+// Vardiya sistemi tipine göre standart varsayılan başlangıç saatleri.
+// 2 vardiya: Gündüz 08:05 / Gece 20:05 — 3 vardiya: Sabah 08:05 / Öğle 16:05 / Gece 00:05.
+// NOT: Bu değerler hem yeni aktivasyonda hem de eksik anahtar tamamlamada (bkz.
+// updateSettings ve loadGlobalSettings'teki geriye dönük düzeltme) tek kaynaktan kullanılsın diye buraya alındı.
+const getDefaultShiftStartTimes = (systemType: SalarySettings['shiftSystemType']): Record<string, string> => {
+  if (systemType === '3-shift') {
+    return { morning: '08:05', afternoon: '16:05', night: '00:05' };
+  }
+  return { day: '08:05', night: '20:05' };
 };
 
 let globalSettings: SalarySettings = { ...defaultSettings };
@@ -122,6 +135,16 @@ const loadGlobalSettings = async () => {
         
         if (globalSettings.dailyWorkingHours === undefined) {
           globalSettings.dailyWorkingHours = globalSettings.isSaturdayWork ? 7.5 : 9;
+        }
+
+        // GERİYE DÖNÜK DÜZELTME: Vardiya sistemi açık ama mevcut sistem tipi için
+        // gereken saat anahtarlarından biri eksikse (örn. kullanıcı sadece "Gündüz"
+        // saatini girip "Gece" alanına hiç dokunmadıysa), native taraf o vardiya için
+        // sessizce defaultStartTime'a (gündüz saatine) düşüyordu. Var olan kullanıcı
+        // değerlerine dokunmadan sadece eksik anahtarları makul varsayılanlarla dolduruyoruz.
+        if (globalSettings.shiftSystemEnabled) {
+          const shiftDefaults = getDefaultShiftStartTimes(globalSettings.shiftSystemType);
+          globalSettings.shiftStartTimes = { ...shiftDefaults, ...(globalSettings.shiftStartTimes || {}) };
         }
 
         // Ensure split travel exists (only fill in if truly never set, not when user set it to 0)
@@ -270,14 +293,27 @@ export const useSalarySettings = () => {
     const todayKey = getDateKey(new Date());
 
     if (nextSettings.shiftSystemType !== currentSettings.shiftSystemType) {
+      // Sistem tipi değişti: farklı vardiya sayılarının saat anahtarları (örn. 3
+      // vardiyadan kalan "night" değeri) birbirine karışmasın diye baştan temizliyoruz.
+      // Doğru varsayılanlar hemen altta, systemType bağımsız olarak yeniden dolduruluyor.
+      nextSettings.shiftStartTimes = {};
       if (nextSettings.shiftSystemType === '3-shift') {
         nextSettings.defaultStartTime = '08:05';
         nextSettings.defaultEndTime = '16:35';
-        nextSettings.shiftStartTimes = { morning: '08:05', afternoon: '16:05', night: '00:05' };
       } else {
         nextSettings.defaultStartTime = '08:05';
         nextSettings.defaultEndTime = '18:05';
       }
+    }
+
+    // Vardiya sistemi açıkken, o an seçili sistem tipi için gereken TÜM saat
+    // anahtarlarının dolu olduğundan emin ol. Kullanıcının kendi girdiği değerler
+    // (varsa) korunur — sadece eksik/boş kalan anahtarlar makul varsayılanla
+    // dolduruluyor. Bu, kullanıcı "Gece" alanına hiç dokunmadan kaydettiğinde
+    // gece vardiyasının sessizce gündüz saatine düşmesini engelliyor.
+    if (nextSettings.shiftSystemEnabled) {
+      const shiftDefaults = getDefaultShiftStartTimes(nextSettings.shiftSystemType);
+      nextSettings.shiftStartTimes = { ...shiftDefaults, ...(nextSettings.shiftStartTimes || {}) };
     }
 
     nextSettings.isSaturdayWork = isSaturdayWorkday(nextSettings);

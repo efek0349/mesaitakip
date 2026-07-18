@@ -101,13 +101,8 @@ object WorkEndReminderScheduler {
 
             if (triggerCal.after(now)) {
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
                 try {
-                    if (canExact) {
-                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerCal.timeInMillis, pendingIntent(context))
-                    } else {
-                        alarmManager.set(AlarmManager.RTC_WAKEUP, triggerCal.timeInMillis, pendingIntent(context))
-                    }
+                    ExactAlarmHelper.schedule(alarmManager, triggerCal.timeInMillis, pendingIntent(context))
                 } catch (e: SecurityException) {
                     return null
                 }
