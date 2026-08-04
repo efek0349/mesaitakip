@@ -1,7 +1,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { SalarySettings, MonthlySalary } from '../types/overtime';
-import { getMonthKey, getNormalizedShiftStartDate, isSaturdayWorkday, getDateKey } from '../utils/dateUtils';
+import { getMonthKey, isSaturdayWorkday, getDateKey, getShiftSettingsForDatePure } from '../utils/dateUtils';
 import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
 import { syncSalaryReminder } from '../utils/salaryReminder';
@@ -202,10 +202,6 @@ export const useSalarySettings = () => {
     return Object.keys(settings.salaryHistory || {}).sort().reverse();
   }, [settings.salaryHistory]);
 
-  const sortedShiftHistory = React.useMemo(() => {
-    return [...(settings.shiftHistory || [])].sort((a, b) => b.startDate.localeCompare(a.startDate));
-  }, [settings.shiftHistory]);
-
   React.useEffect(() => {
     let isMounted = true;
     const init = async () => {
@@ -261,28 +257,15 @@ export const useSalarySettings = () => {
   }, [settings, sortedSalaryKeys]);
 
   const getShiftSettingsForDate = React.useCallback((date: Date) => {
-    if (!settings.shiftSystemEnabled) return null;
-
-    const dateStr = getDateKey(date);
-    const entry = sortedShiftHistory.find(h => h.startDate <= dateStr);
-    
-    if (entry) {
-      return {
-        startDate: entry.startDate,
-        systemType: entry.systemType,
-        initialType: entry.initialType,
-        normalizedStartDate: getNormalizedShiftStartDate(entry.startDate)
-      };
-    }
-
-    if (!settings.shiftStartDate) return null;
+    const result = getShiftSettingsForDatePure(date, settings);
+    if (!result) return null;
     return {
-      startDate: settings.shiftStartDate,
-      systemType: settings.shiftSystemType || '2-shift',
-      initialType: settings.shiftInitialType || 'day',
-      normalizedStartDate: getNormalizedShiftStartDate(settings.shiftStartDate)
+      startDate: result.startDate,
+      systemType: result.systemType,
+      initialType: result.initialType,
+      normalizedStartDate: result.normalizedStartDate
     };
-  }, [settings, sortedShiftHistory]);
+  }, [settings]);
 
   const updateSettings = React.useCallback((newSettingsOrUpdater: SalarySettings | ((prev: SalarySettings) => SalarySettings), monthKey?: string, skipAllowanceHistory?: boolean) => {
     const currentSettings = globalSettings;

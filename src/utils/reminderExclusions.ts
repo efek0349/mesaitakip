@@ -1,4 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
+import { setWebReminderExclusions } from './webWorkEndReminder';
 
 // ReminderExclusions — native köprü (bkz. android/.../plugins/ReminderExclusionsPlugin.kt).
 //
@@ -20,9 +21,15 @@ export interface ReminderExclusionsPlugin {
 export const ReminderExclusions = registerPlugin<ReminderExclusionsPlugin>('ReminderExclusions');
 
 export async function syncReminderExclusions(dates: string[]): Promise<void> {
+  // Yinelenenleri temizle — hem native hem web tarafı gereksiz büyümesin.
+  const unique = Array.from(new Set(dates));
+
+  // Web/PWA: aynı liste, tarayıcı tabanlı zamanlayıcının da (bkz.
+  // webWorkEndReminder.ts) kullanabilmesi için bellekte tutuluyor.
+  // Native'de bu çağrı zararsız bir no-op'tur.
+  setWebReminderExclusions(unique);
+
   try {
-    // Yinelenenleri temizle — native tarafta gereksiz büyümesin.
-    const unique = Array.from(new Set(dates));
     await ReminderExclusions.configure({ dates: unique });
   } catch (e) {
     // Web önizlemesinde veya plugin bulunamadığında sessizce geç.

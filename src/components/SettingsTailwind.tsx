@@ -8,6 +8,7 @@ import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { useSettingsLogic } from '../hooks/useSettingsLogic';
 import { useReminderPermissions } from '../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../utils/dateUtils';
+import { requestWebNotificationPermission, getWebNotificationPermission } from '../utils/webWorkEndReminder';
 
 interface SettingsTailwindProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
+  const [webNotificationPermission, setWebNotificationPermission] = React.useState(() => getWebNotificationPermission());
 
   if (!isOpen) return null;
 
@@ -958,7 +960,18 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                   <div className="pt-3 border-t border-gray-100 dark:border-gray-800">
                     <div
                       className="flex items-center justify-between cursor-pointer"
-                      onClick={() => handleInputChange('workEndReminderEnabled', !formData.workEndReminderEnabled)}
+                      onClick={async () => {
+                        const turningOn = !formData.workEndReminderEnabled;
+                        handleInputChange('workEndReminderEnabled', turningOn);
+                        // Web/PWA'da (Android native hariç) tarayıcı bildirim izni
+                        // ancak bir kullanıcı etkileşimi (tıklama) sırasında
+                        // istenebilir — bu yüzden izin isteği burada, anahtara
+                        // basıldığı anda tetikleniyor.
+                        if (turningOn && isWeb) {
+                          const result = await requestWebNotificationPermission();
+                          setWebNotificationPermission(result);
+                        }
+                      }}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`p-2 rounded-lg transition-colors ${formData.workEndReminderEnabled ? 'bg-orange-50 dark:bg-orange-900/30 text-orange-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-400'}`}>
@@ -974,6 +987,24 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       </div>
                     </div>
 
+                    {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'denied' && (
+                      <div className="mt-3 flex items-start gap-2 p-2.5 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 rounded-xl">
+                        <AlertTriangle size={14} className="text-red-500 mt-0.5 flex-shrink-0" />
+                        <p className="text-[0.625rem] text-red-600 dark:text-red-400 leading-snug">
+                          Tarayıcı bildirim izni reddedilmiş görünüyor. Bildirim alabilmek için tarayıcı adres çubuğundaki site ayarlarından bildirime izin verip anahtarı tekrar açman gerekiyor.
+                        </p>
+                      </div>
+                    )}
+
+                    {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'default' && (
+                      <div className="mt-3 flex items-start gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-xl">
+                        <AlertTriangle size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
+                        <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 leading-snug">
+                          Bildirim izni henüz verilmemiş (örn. bu ayar başka bir cihazdan geldiyse), bu yüzden bildirim gelmeyecek. Anahtarı kapatıp tekrar açarak izin isteğini bu cihazda da onaylaman gerekiyor.
+                        </p>
+                      </div>
+                    )}
+
                     {formData.workEndReminderEnabled && (
                       <div className="pt-3 space-y-3">
                         {/* Bu açıklama HER ZAMAN geçerli — aşağıdaki Pazar
@@ -982,6 +1013,9 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                             ayrı, üstte tutuluyor. */}
                         <p className="text-[0.625rem] text-gray-400 leading-tight">
                           Vardiya bitiş saati, Genel sekmesindeki vardiya başlangıç saatlerine ve Maaş sekmesindeki günlük çalışma saatine göre otomatik hesaplanır. Resmi/dini tatiller ve "izin" olarak işaretlediğin günler her zaman otomatik atlanır.
+                          {isWeb && (
+                            <> Tarayıcıda kullanırken bu hatırlatmanın çalışması için sekme veya uygulamanın açık kalması gerekir; tamamen kapatılırsa bildirim gelmez.</>
+                          )}
                         </p>
 
                         <div>

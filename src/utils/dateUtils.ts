@@ -596,6 +596,45 @@ export const getNormalizedShiftStartDate = (dateStr: string): Date => {
 };
 
 /**
+ * getShiftSettingsForDate — useSalarySettings() içindeki aynı isimli
+ * React hook'unun (useCallback) SAF (pure) karşılığı. shiftHistory
+ * içinde, verilen tarihten önce/o tarihte başlamış en yakın kaydı bulur;
+ * yoksa üst seviye shiftStartDate/systemType/initialType'a düşer.
+ *
+ * Neden ayrıca burada var: React dışı bağlamlarda (örn. webWorkEndReminder.ts
+ * — tarayıcıda hatırlatma zamanlamak için modül seviyesinde çağrılıyor,
+ * hook kullanılamıyor) da aynı mantığa ihtiyaç var. ShiftCalculator.kt'deki
+ * shiftSettingsForDate ile BİREBİR aynı davranmalı.
+ */
+export const getShiftSettingsForDatePure = (
+  date: Date,
+  settings: SalarySettings
+): { startDate: string; systemType: ShiftSystemType; initialType: ShiftType; normalizedStartDate: Date } | null => {
+  if (!settings.shiftSystemEnabled) return null;
+
+  const dateStr = getDateKey(date);
+  const sortedHistory = [...(settings.shiftHistory || [])].sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const entry = sortedHistory.find(h => h.startDate <= dateStr);
+
+  if (entry) {
+    return {
+      startDate: entry.startDate,
+      systemType: entry.systemType,
+      initialType: entry.initialType,
+      normalizedStartDate: getNormalizedShiftStartDate(entry.startDate)
+    };
+  }
+
+  if (!settings.shiftStartDate) return null;
+  return {
+    startDate: settings.shiftStartDate,
+    systemType: settings.shiftSystemType || '2-shift',
+    initialType: settings.shiftInitialType || 'day',
+    normalizedStartDate: getNormalizedShiftStartDate(settings.shiftStartDate)
+  };
+};
+
+/**
  * "HH:mm" formatındaki bir saate, ondalıklı olabilen saat miktarı ekler
  * ve yine "HH:mm" döndürür. Gece yarısını geçerse (örn. 22:00 + 9s = 07:00)
  * otomatik olarak bir sonraki güne sarar — burada sadece SAAT metni

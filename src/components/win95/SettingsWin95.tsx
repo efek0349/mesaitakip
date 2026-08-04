@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar, Clock, AlertTriangle } from 'lucide-react';
 import { Modal, TitleBar, Tabs, Tab, Frame, Input, Checkbox, Button, Range } from '@react95/core';
 import { useTheme, FontScale } from '../../hooks/useTheme';
 import { APP_VERSION } from '../../constants';
@@ -7,6 +7,7 @@ import { useSettingsLogic, SettingsTab } from '../../hooks/useSettingsLogic';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 import { useReminderPermissions } from '../../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../../utils/dateUtils';
+import { requestWebNotificationPermission, getWebNotificationPermission } from '../../utils/webWorkEndReminder';
 
 interface SettingsWin95Props {
   isOpen: boolean;
@@ -62,6 +63,7 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
+  const [webNotificationPermission, setWebNotificationPermission] = React.useState(() => getWebNotificationPermission());
 
   const position = useModalCenterPosition(360);
 
@@ -838,13 +840,37 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                 <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px dashed #868a8e' }}>
                   <Checkbox
                     checked={!!formData.workEndReminderEnabled}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('workEndReminderEnabled', e.target.checked as any)}
+                    onChange={async (e: React.ChangeEvent<HTMLInputElement>) => {
+                      const turningOn = e.target.checked;
+                      handleInputChange('workEndReminderEnabled', turningOn as any);
+                      // Web/PWA'da (Android native hariç) tarayıcı bildirim izni
+                      // ancak bir kullanıcı etkileşimi sırasında istenebilir —
+                      // bu yüzden izin isteği burada, kutucuğa basıldığı anda
+                      // tetikleniyor (bkz. SettingsTailwind.tsx'teki aynı düzeltme).
+                      if (turningOn && isWeb) {
+                        const result = await requestWebNotificationPermission();
+                        setWebNotificationPermission(result);
+                      }
+                    }}
                     label="Mesai Bitiş Hatırlatıcısı"
                   />
+                  {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'denied' && (
+                    <Frame boxShadow="out" style={{ padding: 4, marginTop: 4, fontSize: '0.5rem', color: '#a00' }}>
+                      <AlertTriangle size={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                      Tarayıcı bildirim izni reddedilmiş. Tarayıcı site ayarlarından izin verip kutucuğu tekrar işaretlemen gerekiyor.
+                    </Frame>
+                  )}
+                  {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'default' && (
+                    <Frame boxShadow="out" style={{ padding: 4, marginTop: 4, fontSize: '0.5rem', color: '#8a6100' }}>
+                      <AlertTriangle size={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                      Bildirim izni henüz verilmemiş (bu ayar başka bir cihazdan gelmiş olabilir). Kutucuğu kapatıp tekrar işaretleyerek izin iste.
+                    </Frame>
+                  )}
                   {formData.workEndReminderEnabled && (
                     <div style={{ marginTop: 6 }}>
                       <p style={{ fontSize: '0.4375rem', opacity: 0.6, marginBottom: 6 }}>
                         Vardiya bitiş saati otomatik hesaplanır. Tatiller ve "izin" günleri her zaman otomatik atlanır.
+                        {isWeb && ' Tarayıcıda kullanırken sekme/uygulama açık kalmalı, tamamen kapatılırsa bildirim gelmez.'}
                       </p>
                       <div style={{ fontSize: '0.5rem', marginBottom: 2, opacity: 0.7 }}>Kaç Dakika Önce</div>
                       <div style={{ position: 'relative' }}>
