@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useOvertimeData } from './useOvertimeData';
 import { useSalarySettings } from './useSalarySettings';
 import { useHolidays } from './useHolidays';
@@ -323,13 +323,18 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
       const data = exportAllData();
       const result = await backupToFolderNow(data);
       setMessage({ type: result.success ? 'success' : 'error', text: result.message });
+      // Manuel yedekleme de "son yedekleme" göstergesini güncellemeli, yoksa
+      // kullanıcı az önce manuel yedek aldığı halde gösterge eski/yanıltıcı kalır.
+      if (result.success) {
+        updateSettings(prev => ({ ...prev, lastBackupDate: new Date().toISOString() }));
+      }
     } catch (err) {
       console.error('Klasöre yedekleme hatası:', err);
       setMessage({ type: 'error', text: 'Yedeklenirken beklenmeyen bir hata oluştu.' });
     } finally {
       setLoading(false);
     }
-  }, [exportAllData, backupToFolderNow]);
+  }, [exportAllData, backupToFolderNow, updateSettings]);
 
   const handleRestoreFromFolder = useCallback(async (name: string) => {
     const { value } = await Dialog.confirm({
@@ -442,6 +447,32 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     setMessage({ type: 'success', text: 'Özel gün silindi.' });
   }, [removeCustomHoliday]);
 
+  // Son yedekleme göstergesi (Tailwind ve Win95 arasında paylaşılan tek hesap):
+  // lastBackupDate zaten hesaplanıp settings'e yazılıyordu ama hiçbir UI'da
+  // gösterilmiyordu, bu yüzden klasör izni sessizce geçersiz olsa/silinse bile
+  // fark edilemiyordu. Beklenen periyodun 2 katından fazla gecikme varsa
+  // "overdue: true" döner; UI bunu turuncu bir uyarıyla gösterebilir.
+  const lastBackupInfo = useMemo(() => {
+    const dayLimit = settings.autoBackupPeriod === 'daily' ? 1
+      : settings.autoBackupPeriod === 'monthly' ? 30
+      : 7; // weekly / varsayılan
+
+    if (!settings.lastBackupDate) {
+      return { label: 'Henüz yedek alınmadı', overdue: !!settings.autoBackupEnabled };
+    }
+
+    const lastTime = new Date(settings.lastBackupDate).getTime();
+    if (isNaN(lastTime)) {
+      return { label: 'Henüz yedek alınmadı', overdue: !!settings.autoBackupEnabled };
+    }
+
+    const diffDays = Math.floor((Date.now() - lastTime) / (1000 * 60 * 60 * 24));
+    const label = diffDays <= 0 ? 'Bugün' : diffDays === 1 ? 'Dün' : `${diffDays} gün önce`;
+    const overdue = !!settings.autoBackupEnabled && diffDays > dayLimit * 2;
+
+    return { label, overdue };
+  }, [settings.lastBackupDate, settings.autoBackupPeriod, settings.autoBackupEnabled]);
+
   return {
     isWeb, today,
     activeTab, setActiveTab,
@@ -476,6 +507,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     handleBackupToFolder,
     handleRestoreFromFolder,
     handleDeleteFolderBackupFile,
+    lastBackupInfo,
     // Tatiller (VERİ YÖNETİMİ > Tatiller sekmesi)
     diniLoading, diniError, diniLastUpdated, refreshDini,
     resmiLoading, resmiError, resmiLastUpdated, refreshResmi,

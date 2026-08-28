@@ -57,6 +57,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
     handleBackupToFolder,
     handleRestoreFromFolder,
     handleDeleteFolderBackupFile,
+    lastBackupInfo,
     diniLoading, diniError, diniLastUpdated, refreshDini,
     resmiLoading, resmiError, resmiLastUpdated, refreshResmi,
     customHolidays,
@@ -504,6 +505,16 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                             </button>
                           )}
                         </div>
+                      </div>
+
+                      {/* Son Yedekleme Göstergesi */}
+                      <div className={`flex items-center gap-2.5 p-3 rounded-xl border text-[0.625rem] font-bold uppercase tracking-tighter ${
+                        lastBackupInfo.overdue
+                          ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800/40 text-orange-600 dark:text-orange-400'
+                          : 'bg-gray-50 dark:bg-gray-900/40 border-gray-100 dark:border-gray-800 text-gray-400 dark:text-gray-500'
+                      }`}>
+                        {lastBackupInfo.overdue ? <AlertTriangle size={14} className="flex-shrink-0" /> : <Clock size={14} className="flex-shrink-0" />}
+                        <span>Son yedekleme: {lastBackupInfo.label}</span>
                       </div>
 
                       <button

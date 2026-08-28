@@ -66,6 +66,7 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
     handleBackupToFolder,
     handleRestoreFromFolder,
     handleDeleteFolderBackupFile,
+    lastBackupInfo,
     diniLoading, diniError, diniLastUpdated, refreshDini,
     resmiLoading, resmiError, resmiLastUpdated, refreshResmi,
     customHolidays,
@@ -212,6 +213,23 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
                         </Button>
                       )}
                     </div>
+                  </Frame>
+
+                  {/* Son Yedekleme Göstergesi */}
+                  <Frame
+                    boxShadow="in"
+                    style={{
+                      padding: '6px 8px',
+                      fontSize: '0.5625rem',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      color: lastBackupInfo.overdue ? '#b91c1c' : '#1a1a1a',
+                    }}
+                  >
+                    <span>{lastBackupInfo.overdue ? '⚠' : '🕒'}</span>
+                    <span>Son yedekleme: {lastBackupInfo.label}</span>
                   </Frame>
 
                   <Frame boxShadow="in" style={{ padding: 8 }}>
