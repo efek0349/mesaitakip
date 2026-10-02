@@ -43,6 +43,7 @@ const OvertimeModal = lazy(() => import('./components/OvertimeModal').then(m => 
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
 const AboutModal = lazy(() => import('./components/AboutModal').then(m => ({ default: m.AboutModal })));
 const DataBackupModal = lazy(() => import('./components/DataBackupModal').then(m => ({ default: m.DataBackupModal })));
+const MonthWarningModalWin95 = lazy(() => import('./components/win95/MonthWarningModalWin95').then(m => ({ default: m.MonthWarningModalWin95 })));
 const UpdateModal = lazy(() => import('./components/UpdateModal').then(m => ({ default: m.UpdateModal })));
 const BilgiModal = lazy(() => import('./components/BilgiModal').then(m => ({ default: m.BilgiModal })));
 
@@ -161,6 +162,10 @@ const App: React.FC = () => {
   // çıkıyor" şeklinde, gözle görülür bir gecikme/flaş olarak fark ediyordu.
   // Senkron başlatma bu ekstra render turunu tamamen ortadan kaldırıyor.
   const [selectedDate, setSelectedDate] = useState<Date | null>(() => (isQuickOvertimeIntent() ? new Date() : null));
+  // Win95 temasındaki "farklı ay" paylaşım uyarısı: etiket null değilse modal açık.
+  // Handler, kullanıcının kararını bir Promise ile bekler (resolve ref'te tutulur).
+  const [monthWarningLabel, setMonthWarningLabel] = useState<string | null>(null);
+  const monthWarningResolveRef = React.useRef<((confirmed: boolean) => void) | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(() => isQuickOvertimeIntent());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
@@ -258,6 +263,27 @@ const App: React.FC = () => {
   const handleShareMonthlyStats = useCallback(async () => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
+    const today = new Date();
+    if (year !== today.getFullYear() || month !== today.getMonth()) {
+      if (monthWarningResolveRef.current) return; // uyarı zaten açık
+      const monthLabel = `${TURKISH_MONTHS[month]} ${year}`;
+      let confirmed: boolean;
+      if (win95Enabled) {
+        confirmed = await new Promise<boolean>((resolve) => {
+          monthWarningResolveRef.current = resolve;
+          setMonthWarningLabel(monthLabel);
+        });
+      } else {
+        const { value } = await Dialog.confirm({
+          title: 'Farklı Ay',
+          message: `Bu ay değil, ${monthLabel} verisini paylaşıyorsunuz.`,
+          okButtonTitle: 'Yine de Paylaş',
+          cancelButtonTitle: 'Vazgeç'
+        });
+        confirmed = value;
+      }
+      if (!confirmed) return;
+    }
     const monthSalary = getSalaryForDate(currentDate);
     const effectiveSettings = {
       ...settings,
@@ -270,7 +296,20 @@ const App: React.FC = () => {
     const exportText = await generateShareableSummaryText(year, month, monthlyData, effectiveSettings, getHoliday);
     const title = `${TURKISH_MONTHS[month]} ${year} Mesai Özeti`;
     await shareText(exportText, title);
-  }, [currentDate, monthlyData, settings, getHoliday, getSalaryForDate]);
+  }, [currentDate, monthlyData, settings, getHoliday, getSalaryForDate, win95Enabled]);
+
+  const resolveMonthWarning = useCallback((confirmed: boolean) => {
+    const resolve = monthWarningResolveRef.current;
+    monthWarningResolveRef.current = null;
+    setMonthWarningLabel(null);
+    resolve?.(confirmed);
+  }, []);
+
+  // Uyarı açıkken tema Win95'ten çıkılırsa modal kaybolur; bekleyen Promise'i
+  // "vazgeç" olarak çöz ki sonraki paylaşımlar kilitli kalmasın.
+  React.useEffect(() => {
+    if (!win95Enabled) resolveMonthWarning(false);
+  }, [win95Enabled, resolveMonthWarning]);
 
   const handleClearMonthlyStats = useCallback(async () => {
     const year = currentDate.getFullYear();
@@ -394,6 +433,16 @@ const App: React.FC = () => {
           <BilgiModal isOpen={isBilgiOpen} onClose={handleCloseBilgi} win95Enabled={win95Enabled} />
         )}
       </Suspense>
+      {win95Enabled && monthWarningLabel !== null && (
+        <Suspense fallback={null}>
+          <MonthWarningModalWin95
+            isOpen={true}
+            monthLabel={monthWarningLabel}
+            onConfirm={() => resolveMonthWarning(true)}
+            onCancel={() => resolveMonthWarning(false)}
+          />
+        </Suspense>
+      )}
       <Toast win95Enabled={win95Enabled} />
     </>
   );
