@@ -205,7 +205,6 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
     const newMeal = Number(String(dailyMeal).replace(',', '.')) || 0;
     const newDep = Number(String(departureTravel).replace(',', '.')) || 0;
     const newRet = Number(String(returnTravel).replace(',', '.')) || 0;
-    const newTravelTotal = newDep + newRet;
 
     const dateStr = getDateKey(selectedDate);
     const currentHistory = settings.allowanceHistory || {};

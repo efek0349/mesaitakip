@@ -20,7 +20,7 @@ export interface SeveranceResult {
   effectiveBase: number;
 }
 
-export const calculateSeverancePay = (settings: SalarySettings, monthSalary: MonthlySalary): SeveranceResult | null => {
+export const calculateSeverancePay = (settings: SalarySettings, _monthSalary: MonthlySalary): SeveranceResult | null => {
   if (!settings.employmentStartDate || !settings.severanceBaseGross) return null;
 
   const start = parseDate(settings.employmentStartDate);

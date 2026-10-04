@@ -8,7 +8,7 @@ import { useDiniHolidays } from './useDiniHolidays';
 import { useResmiHolidays } from './useResmiHolidays';
 import { saveBackupFile, pickAndReadBackupFile, generateCsvContent, shareFile } from '../utils/fileUtils';
 import { googleDriveService, GoogleUser, DriveFile } from '../utils/googleDriveService';
-import { generateHMAC, verifyHMAC, formatTurkishDate, parseDate } from '../utils/dateUtils';
+import { verifyHMAC, formatTurkishDate, parseDate } from '../utils/dateUtils';
 import { Holiday } from '../types/overtime';
 import { Dialog } from '@capacitor/dialog';
 import { Capacitor } from '@capacitor/core';

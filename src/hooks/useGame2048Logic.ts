@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AI } from '../utils/AI';
 import { Grid } from '../utils/Grid';
 import { Tile as TileClass } from '../utils/Tile';

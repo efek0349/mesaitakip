@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { generateWordSearch, generateRandomWords, WordLocation } from '../utils/wordSearchUtils';
 
 export const WORD_SEARCH_GRID_SIZE = 12;
@@ -28,7 +28,7 @@ export function useWordSearchGameLogic() {
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [tapCount, setTapCount] = useState(0);
   const [lastTap, setLastTap] = useState(0);
-  const [hintWord, setHintWord] = useState<string | null>(null);
+  const [, setHintWord] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 

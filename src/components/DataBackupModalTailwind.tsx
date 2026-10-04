@@ -1,8 +1,8 @@
 import React, { useRef, useEffect } from 'react';
 
-import { X, Download, Upload, Shield, AlertTriangle, CheckCircle, Cloud, LogOut, Trash2, RefreshCw, Clock, Copy, Share2, FileText, FileSpreadsheet, ChevronRight, ShieldCheck, Database, Info, CalendarDays, Plus, Landmark, Moon, FolderOpen, FolderX, FolderInput, Pencil } from 'lucide-react';
+import { X, Download, Upload, Shield, AlertTriangle, CheckCircle, Cloud, LogOut, Trash2, RefreshCw, Clock, Copy, Share2, FileText, FileSpreadsheet, ChevronRight, ShieldCheck, Database, CalendarDays, Plus, Landmark, Moon, FolderOpen, FolderX, FolderInput, Pencil } from 'lucide-react';
 
-import { googleDriveService, DriveFile } from '../utils/googleDriveService';
+import { googleDriveService } from '../utils/googleDriveService';
 
 import { TabButton } from './TabButton';
 
@@ -25,7 +25,6 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
   const { modalStyle, buttonContainerStyle } = useAndroidSafeArea();
 
   const {
-    isWeb, today,
     activeTab, setActiveTab,
     message, setMessage, loading,
     googleUser, setGoogleUser,

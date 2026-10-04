@@ -98,14 +98,24 @@ const loadGlobalSettings = async () => {
     if (initialized) {
       const savedSettings = await storage.get('mesai-salary-settings');
       if (savedSettings) {
-        const parsedSettings = JSON.parse(savedSettings);
+        let parsedSettings: any;
+        try {
+          parsedSettings = JSON.parse(savedSettings);
+          if (parsedSettings === null || typeof parsedSettings !== 'object' || Array.isArray(parsedSettings)) {
+            throw new Error('Kayıtlı ayarlar geçerli bir nesne değil');
+          }
+        } catch (parseError) {
+          // Bozuk ayarlar varsayılanla sessizce ezilmeden önce ham hali karantinaya alınır.
+          try { await storage.set('mesai-salary-settings-corrupt', savedSettings); } catch { /* en iyi çaba */ }
+          throw parseError; // dıştaki catch varsayılan ayarlara döner (mevcut davranış)
+        }
         
         // Migration for allowanceHistory: handle split travel
         let allowanceHistory = parsedSettings.allowanceHistory || {};
         if (Array.isArray(allowanceHistory)) {
           const map: { [date: string]: any } = {};
           allowanceHistory.forEach((h: any) => {
-            if (h.date) {
+            if (h && h.date) {
               map[h.date] = { 
                 meal: h.meal || 0, 
                 travel: h.travel || 0,
@@ -119,7 +129,7 @@ const loadGlobalSettings = async () => {
           // Object format migration
           Object.keys(allowanceHistory).forEach(key => {
             const entry = allowanceHistory[key];
-            if (entry.travel && entry.departure === undefined) {
+            if (entry && typeof entry === 'object' && entry.travel && entry.departure === undefined) {
               entry.departure = entry.travel / 2;
               entry.return = entry.travel / 2;
             }

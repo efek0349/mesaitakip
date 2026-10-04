@@ -13,7 +13,6 @@ import { Dialog } from '@capacitor/dialog';
 // Platform tespiti
 const IS_NATIVE   = Capacitor.isNativePlatform();
 const IS_TAURI    = '__TAURI__' in window;
-const IS_WEB      = !IS_NATIVE && !IS_TAURI;
 
 const CLIENT_ID = IS_NATIVE
   ? import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID
@@ -243,8 +242,19 @@ class GoogleDriveService {
         }
 
         this.accessToken = token;
-        this.expiresAt   = parseInt(exp);
-        if (userStr) this.user = JSON.parse(userStr);
+        // Sayı olmayan/bozuk son kullanma değeri "asla dolmaz" sayılmasın:
+        // 0 olursa aşağıdaki yenileme yolu devreye girer.
+        const parsedExp = parseInt(exp, 10);
+        this.expiresAt   = Number.isFinite(parsedExp) ? parsedExp : 0;
+        // Bozuk kullanıcı kaydı init()'i çökertmesin; aşağıda fetchUserInfo ile yeniden alınır.
+        if (userStr) {
+          try {
+            const u = JSON.parse(userStr);
+            this.user = u && typeof u === 'object' ? u : null;
+          } catch {
+            this.user = null;
+          }
+        }
 
         if (Date.now() > this.expiresAt - 60000) {
           const ok = await this.refresh();

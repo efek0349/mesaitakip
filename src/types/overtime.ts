@@ -159,9 +159,8 @@ export interface SalarySettings extends
 // MonthlySalary — SalarySettings'ten türetildi, senkron kalır
 export type MonthlySalary = Pick<SalarySettings,
   'monthlyGrossSalary' | 'bonus' | 'isSaturdayWork' | 'isSaturdayWorkManual' |
-  'shiftSystemEnabled' | 'shiftSystemType' |
-  'defaultStartTime' | 'defaultEndTime'
->;
+  'shiftSystemEnabled' | 'shiftSystemType'
+> & Partial<Pick<SalarySettings, 'defaultStartTime' | 'defaultEndTime'>>;
 
 export interface MonthlyData {
   [key: string]: OvertimeEntry[];

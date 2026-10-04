@@ -1,7 +1,6 @@
 import React from 'react';
 import { Clock, CheckCircle, Briefcase, ChevronDown, Info, Shield, Umbrella, AlertTriangle } from 'lucide-react';
 import { formatHours, TURKISH_MONTHS, getTurkishDayName } from '../utils/dateUtils';
-import { Dialog } from '@capacitor/dialog';
 import { YEARLY_LIMIT_HOURS } from '../constants';
 import { useMonthlyStatsLogic } from '../hooks/useMonthlyStatsLogic';
 
@@ -13,7 +12,7 @@ interface MonthlyStatsTailwindProps {
 
 export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ currentDate }) => {
   const {
-    ready, isLoading,
+    isLoading,
     year, month,
     monthlyTotal, yearlyTotal, isOverLimit,
     overtimeStats, allowanceData, severanceData, noticePayData,

@@ -1,5 +1,4 @@
 import { OvertimeEntry, SalarySettings, Holiday, calcTotalHours, ShiftType, ShiftSystemType, MonthlyData } from '../types/overtime';
-import { isHoliday } from '../utils/holidayUtils';
 import { APP_VERSION } from '../constants';
 
 export const TURKISH_MONTHS = [
@@ -370,7 +369,6 @@ export const calculateMonthlyAllowances = (
 
     const hasOvertime = dayEntries.some((e: OvertimeEntry) => e.type === 'overtime' && calcTotalHours(e) > 0);
     const leaveEntry = dayEntries.find((e: OvertimeEntry) => e.type === 'leave');
-    const overtimeEntry = dayEntries.find((e: OvertimeEntry) => e.type === 'overtime');
 
     // noAllowance: hem mesai hem izin girişinden gelebilir
     const hasNoAllowance = dayEntries.some((e: OvertimeEntry) => e.noAllowance === true);

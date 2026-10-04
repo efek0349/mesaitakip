@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { FilePicker } from '@capawesome/capacitor-file-picker';
-import { MonthlyData, SalarySettings, Holiday, OvertimeEntry, calcTotalHours } from '../types/overtime';
+import { MonthlyData, SalarySettings, Holiday, calcTotalHours } from '../types/overtime';
 import { generateExportText, getMonthKey, getDateKey } from '../utils/dateUtils';
 import { showToast } from './toastUtils';
 
@@ -178,7 +178,6 @@ export const pickAndReadBackupFile = async (): Promise<string | null> => {
       // ihtiyaç duyulmayan bir izin kontrolüydü.
       const result = await FilePicker.pickFiles({
         types: ['application/json'], 
-        multiple: false,
         readData: true
       });
 

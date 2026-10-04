@@ -23,7 +23,6 @@ const CalendarDay = React.memo(({
   isSunday,
   onClick,
   deductBreakTime,
-  isSaturdayWork,
   dailyWorkingHours,
   shiftSettings
 }: {

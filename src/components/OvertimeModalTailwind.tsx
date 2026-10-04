@@ -15,7 +15,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
 
   const {
     ready,
-    holiday, formattedDate, isSaturday, isSunday, shiftType,
+    holiday, formattedDate, shiftType,
     hasAllowanceConfigured, currentTotalHours, overtimeRate, hourlyRate, totalPayment,
     existingEntryForCurrentType, sundayInfo, settings,
     type, setType,
@@ -33,7 +33,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
     returnTravel, setReturnTravel,
     departureLocked, setDepartureLocked,
     noteInputRef,
-    handleNumericFocus, handleNumericBlur, handleNumericChange,
+    handleNumericFocus, handleNumericBlur,
     handleSave, handleDelete, adjustHours, adjustMinutes, handleFullDayToggle,
   } = useOvertimeModalLogic(isOpen, selectedDate, onClose);
 

@@ -100,7 +100,7 @@ export class Grid {
   }
 
   prepareTiles() {
-    this.eachCell((x, y, tile) => {
+    this.eachCell((_x, _y, tile) => {
       if (tile) {
         tile.mergedFrom = null;
         tile.savePosition();

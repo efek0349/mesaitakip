@@ -1,7 +1,6 @@
 import React from 'react';
 import { 
   getModalMetrics,
-  initializeViewportHandler,
   logAndroidDebugInfo,
   AndroidInfo 
 } from '../utils/androidUtils';

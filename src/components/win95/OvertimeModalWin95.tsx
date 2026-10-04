@@ -1,6 +1,5 @@
 import React from 'react';
 import { Modal, TextArea, Input, Checkbox, Frame, TitleBar, Button } from '@react95/core';
-import { getHolidayColorClass } from '../../utils/holidayUtils';
 import { useOvertimeModalLogic } from '../../hooks/useOvertimeModalLogic';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 
@@ -23,8 +22,8 @@ interface OvertimeModalWin95Props {
 export const OvertimeModalWin95: React.FC<OvertimeModalWin95Props> = React.memo(({ isOpen, onClose, selectedDate }) => {
   const {
     ready,
-    holiday, formattedDate, isSaturday, isSunday, shiftType,
-    hasAllowanceConfigured, currentTotalHours, overtimeRate, hourlyRate, totalPayment,
+    holiday, formattedDate,
+    hasAllowanceConfigured, overtimeRate, hourlyRate, totalPayment,
     existingEntryForCurrentType, sundayInfo, settings,
     type, setType,
     hours, minutes,
@@ -34,7 +33,6 @@ export const OvertimeModalWin95: React.FC<OvertimeModalWin95Props> = React.memo(
     workedHalfDay, setWorkedHalfDay,
     noAllowance, setNoAllowance,
     note, setNote,
-    showNoteSection, setShowNoteSection,
     monthlyBonus, setMonthlyBonus,
     dailyMeal, setDailyMeal,
     departureTravel, setDepartureTravel,

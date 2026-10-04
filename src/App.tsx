@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react';
+import { MonthWarningModalWin95 } from './components/win95/MonthWarningModalWin95';
 import { Frame, TitleBar, ProgressBar } from '@react95/core';
 import { Calendar } from './components/Calendar';
 import { MonthlyStats } from './components/MonthlyStats';
@@ -16,7 +17,8 @@ import { useAutoFitScale } from './hooks/useAutoFitScale';
 import { useRatesSync } from './hooks/useRatesSync';
 import { TURKISH_MONTHS, getDateKey } from './utils/dateUtils';
 import { syncReminderExclusions } from './utils/reminderExclusions';
-import { downloadTextFile, shareText, generateCsvContent, generateShareableSummaryText } from './utils/fileUtils';
+import { shareText, generateShareableSummaryText } from './utils/fileUtils';
+import { showToast } from './utils/toastUtils';
 import { googleDriveService } from './utils/googleDriveService';
 import { Browser } from '@capacitor/browser';
 import { Dialog } from '@capacitor/dialog';
@@ -43,7 +45,6 @@ const OvertimeModal = lazy(() => import('./components/OvertimeModal').then(m => 
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
 const AboutModal = lazy(() => import('./components/AboutModal').then(m => ({ default: m.AboutModal })));
 const DataBackupModal = lazy(() => import('./components/DataBackupModal').then(m => ({ default: m.DataBackupModal })));
-const MonthWarningModalWin95 = lazy(() => import('./components/win95/MonthWarningModalWin95').then(m => ({ default: m.MonthWarningModalWin95 })));
 const UpdateModal = lazy(() => import('./components/UpdateModal').then(m => ({ default: m.UpdateModal })));
 const BilgiModal = lazy(() => import('./components/BilgiModal').then(m => ({ default: m.BilgiModal })));
 
@@ -71,8 +72,8 @@ const App: React.FC = () => {
     outerHeight: calendarFitOuterHeight,
   } = useAutoFitScale({ bounds: calendarFitBounds, heightRatio: 0.56 });
 
-  const { isLoaded: dataLoaded, monthlyData, getMonthlyTotal, clearMonthData, hasMonthData, getMonthlyEntries } = useOvertimeData();
-  const { isLoaded: salaryLoaded, settings, updateSettings, getOvertimeRate, getSalaryForDate } = useSalarySettings();
+  const { isLoaded: dataLoaded, monthlyData, clearMonthData, hasMonthData, getMonthlyEntries } = useOvertimeData();
+  const { isLoaded: salaryLoaded, settings, updateSettings, getSalaryForDate } = useSalarySettings();
   useRatesSync(settings, updateSettings, salaryLoaded);
 
   // Visual Progress Logic
@@ -166,6 +167,7 @@ const App: React.FC = () => {
   // Handler, kullanıcının kararını bir Promise ile bekler (resolve ref'te tutulur).
   const [monthWarningLabel, setMonthWarningLabel] = useState<string | null>(null);
   const monthWarningResolveRef = React.useRef<((confirmed: boolean) => void) | null>(null);
+  const isSharingRef = React.useRef(false); // çift dokunmada ikinci paylaşımı engeller
   const [isModalOpen, setIsModalOpen] = useState(() => isQuickOvertimeIntent());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
@@ -261,41 +263,49 @@ const App: React.FC = () => {
   }, []);
 
   const handleShareMonthlyStats = useCallback(async () => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const today = new Date();
-    if (year !== today.getFullYear() || month !== today.getMonth()) {
-      if (monthWarningResolveRef.current) return; // uyarı zaten açık
-      const monthLabel = `${TURKISH_MONTHS[month]} ${year}`;
-      let confirmed: boolean;
-      if (win95Enabled) {
-        confirmed = await new Promise<boolean>((resolve) => {
-          monthWarningResolveRef.current = resolve;
-          setMonthWarningLabel(monthLabel);
-        });
-      } else {
-        const { value } = await Dialog.confirm({
-          title: 'Farklı Ay',
-          message: `Bu ay değil, ${monthLabel} verisini paylaşıyorsunuz.`,
-          okButtonTitle: 'Yine de Paylaş',
-          cancelButtonTitle: 'Vazgeç'
-        });
-        confirmed = value;
+    if (isSharingRef.current) return; // uyarı veya paylaşım zaten sürüyor
+    isSharingRef.current = true;
+    try {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const today = new Date();
+      if (year !== today.getFullYear() || month !== today.getMonth()) {
+        const monthLabel = `${TURKISH_MONTHS[month]} ${year}`;
+        let confirmed: boolean;
+        if (win95Enabled) {
+          confirmed = await new Promise<boolean>((resolve) => {
+            monthWarningResolveRef.current = resolve;
+            setMonthWarningLabel(monthLabel);
+          });
+        } else {
+          const { value } = await Dialog.confirm({
+            title: 'Farklı Ay',
+            message: `Bu ay değil, ${monthLabel} verisini paylaşıyorsunuz.`,
+            okButtonTitle: 'Yine de Paylaş',
+            cancelButtonTitle: 'Vazgeç'
+          });
+          confirmed = value;
+        }
+        if (!confirmed) return;
       }
-      if (!confirmed) return;
+      const monthSalary = getSalaryForDate(currentDate);
+      const effectiveSettings = {
+        ...settings,
+        monthlyGrossSalary: monthSalary.monthlyGrossSalary,
+        bonus: monthSalary.bonus,
+        isSaturdayWork: monthSalary.isSaturdayWork ?? settings.isSaturdayWork,
+        shiftSystemEnabled: monthSalary.shiftSystemEnabled ?? settings.shiftSystemEnabled,
+        shiftSystemType: monthSalary.shiftSystemType ?? settings.shiftSystemType
+      };
+      const exportText = await generateShareableSummaryText(year, month, monthlyData, effectiveSettings, getHoliday);
+      const title = `${TURKISH_MONTHS[month]} ${year} Mesai Özeti`;
+      await shareText(exportText, title);
+    } catch (error) {
+      console.error('Aylık rapor paylaşılamadı:', error);
+      showToast('Rapor paylaşılırken bir hata oluştu.', 'error');
+    } finally {
+      isSharingRef.current = false;
     }
-    const monthSalary = getSalaryForDate(currentDate);
-    const effectiveSettings = {
-      ...settings,
-      monthlyGrossSalary: monthSalary.monthlyGrossSalary,
-      bonus: monthSalary.bonus,
-      isSaturdayWork: monthSalary.isSaturdayWork ?? settings.isSaturdayWork,
-      shiftSystemEnabled: monthSalary.shiftSystemEnabled ?? settings.shiftSystemEnabled,
-      shiftSystemType: monthSalary.shiftSystemType ?? settings.shiftSystemType
-    };
-    const exportText = await generateShareableSummaryText(year, month, monthlyData, effectiveSettings, getHoliday);
-    const title = `${TURKISH_MONTHS[month]} ${year} Mesai Özeti`;
-    await shareText(exportText, title);
   }, [currentDate, monthlyData, settings, getHoliday, getSalaryForDate, win95Enabled]);
 
   const resolveMonthWarning = useCallback((confirmed: boolean) => {
@@ -305,11 +315,11 @@ const App: React.FC = () => {
     resolve?.(confirmed);
   }, []);
 
-  // Uyarı açıkken tema Win95'ten çıkılırsa modal kaybolur; bekleyen Promise'i
-  // "vazgeç" olarak çöz ki sonraki paylaşımlar kilitli kalmasın.
+  // Uyarı açıkken ay değişirse (Win95 pencereleri bloklamaz) veya tema değişirse
+  // bekleyen isteği "vazgeç" say: eski ay için paylaşım sürmesin, kilit kalmasın.
   React.useEffect(() => {
-    if (!win95Enabled) resolveMonthWarning(false);
-  }, [win95Enabled, resolveMonthWarning]);
+    resolveMonthWarning(false);
+  }, [currentDate, win95Enabled, resolveMonthWarning]);
 
   const handleClearMonthlyStats = useCallback(async () => {
     const year = currentDate.getFullYear();
@@ -434,14 +444,12 @@ const App: React.FC = () => {
         )}
       </Suspense>
       {win95Enabled && monthWarningLabel !== null && (
-        <Suspense fallback={null}>
-          <MonthWarningModalWin95
-            isOpen={true}
-            monthLabel={monthWarningLabel}
-            onConfirm={() => resolveMonthWarning(true)}
-            onCancel={() => resolveMonthWarning(false)}
-          />
-        </Suspense>
+        <MonthWarningModalWin95
+          isOpen={true}
+          monthLabel={monthWarningLabel}
+          onConfirm={() => resolveMonthWarning(true)}
+          onCancel={() => resolveMonthWarning(false)}
+        />
       )}
       <Toast win95Enabled={win95Enabled} />
     </>

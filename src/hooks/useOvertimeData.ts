@@ -1,11 +1,11 @@
 import React, { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { OvertimeEntry, MonthlyData, calcTotalHours } from '../types/overtime';
-import { getMonthKey, getDateKey, calculateEffectiveHours, parseDate } from '../utils/dateUtils';
+import { getMonthKey, getDateKey, calculateEffectiveHours } from '../utils/dateUtils';
 import { useSalarySettings } from './useSalarySettings';
-import { useHolidays } from './useHolidays';
 import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
+import { parseBackupPayload, filterImportedMonths, countEntries } from '../utils/importValidation';
 
 import { EventEmitter } from '../utils/EventEmitter';
 
@@ -20,7 +20,7 @@ let loadingPromise: Promise<void> | null = null;
 const overtimeStore = {
   subscribe: (callback: () => void) => dataEmitter.subscribe(callback),
   getSnapshot: () => globalData,
-  getServerSnapshot: () => ({})
+  getServerSnapshot: (): MonthlyData => ({})
 };
 
 // Tüm eski verileri temizle (uygulama ilk açılışında)
@@ -167,7 +167,10 @@ export const processPendingWidgetEntries = async () => {
     }
 
     for (const monthKey of affectedMonthKeys) {
-      await saveGlobalData(monthKey);
+      // saveGlobalData hatayı yutup false döner; başarısızsa kuyruğu silmemek için fırlat.
+      if (!(await saveGlobalData(monthKey))) {
+        throw new Error(`Widget kaydı kalıcı hale getirilemedi (${monthKey})`);
+      }
     }
     await storage.remove('quick-widget-pending');
   } catch (error) {
@@ -191,8 +194,25 @@ const loadGlobalData = async () => {
         globalData = {};
       } else {
         const legacyData = await storage.get('mesai-data');
+        // Bozuk (JSON'u çözülemeyen) eski anahtar her açılışta yüklemeyi çökertip
+        // tüm veriyi erişilmez bırakmasın: ham hali karantinaya alınır, aylık
+        // anahtarlardan yüklemeye geçilir.
+        let legacyParsed: unknown;
+        let legacyOk = false;
         if (legacyData) {
-          const validatedLegacy = validateAndCleanData(JSON.parse(legacyData));
+          try {
+            legacyParsed = JSON.parse(legacyData);
+            legacyOk = true;
+          } catch (legacyError) {
+            console.error('Eski mesai verisi bozuk, karantinaya alınıyor:', legacyError);
+            try {
+              await storage.set('mesai-corrupt-legacy', legacyData);
+              await storage.remove('mesai-data');
+            } catch { /* karantina yazılamazsa orijinali silme */ }
+          }
+        }
+        if (legacyOk) {
+          const validatedLegacy = validateAndCleanData(legacyParsed);
           await Promise.all(
             Object.keys(validatedLegacy).map(monthKey => 
               storage.set(`mesai-data-${monthKey}`, JSON.stringify(validatedLegacy[monthKey]))
@@ -211,12 +231,17 @@ const loadGlobalData = async () => {
             })
           );
 
-          entries.forEach(({ key, data }) => {
-            if (data) {
-              const monthKey = key.replace('mesai-data-', '');
+          for (const { key, data } of entries) {
+            if (!data) continue;
+            const monthKey = key.replace('mesai-data-', '');
+            try {
               globalData[monthKey] = JSON.parse(data);
+            } catch (monthError) {
+              // Tek bir bozuk ay diğer tüm ayları kilitlemesin; ham hali karantinaya al.
+              console.error(`Bozuk ay verisi atlandı (${monthKey}):`, monthError);
+              try { await storage.set(`mesai-corrupt-${monthKey}`, data); } catch { /* en iyi çaba */ }
             }
-          });
+          }
         }
 
         globalData = validateAndCleanData(globalData);
@@ -237,7 +262,7 @@ const loadGlobalData = async () => {
   return loadingPromise;
 };
 
-const saveGlobalData = async (specificMonthKey?: string) => {
+const saveGlobalData = async (specificMonthKey?: string): Promise<boolean> => {
   try {
     if (specificMonthKey) {
       const data = globalData[specificMonthKey];
@@ -253,7 +278,12 @@ const saveGlobalData = async (specificMonthKey?: string) => {
         const data = globalData[monthKey];
         return storage.set(`mesai-data-${monthKey}`, JSON.stringify(data));
       });
-      await Promise.all(savePromises);
+      // allSettled: biri başarısız olsa bile hepsinin bitmesini bekle (arkada
+      // yarım kalmış yazmalar sonraki geri alma/yeniden yazmayla çakışmasın).
+      const results = await Promise.allSettled(savePromises);
+      if (results.some(r => r.status === 'rejected')) {
+        throw new Error('Bazı aylar kalıcı olarak kaydedilemedi');
+      }
       
       // Artık storage.keys() çağırıp silme yapmaya gerek yok eğer
       // saveGlobalData sadece full save için kullanılıyorsa.
@@ -281,8 +311,10 @@ const saveGlobalData = async (specificMonthKey?: string) => {
     if (Capacitor.getPlatform() === 'android') {
       WidgetUpdate.refresh().catch(() => {});
     }
+    return true;
   } catch (error) {
     console.error('Kaydetme hatası:', error);
+    return false;
   }
 };
 
@@ -294,7 +326,7 @@ export const useOvertimeData = () => {
   );
 
   const [isLoaded, setIsLoaded] = React.useState(isDataLoaded);
-  const { settings, getSalaryForDate, importSettings } = useSalarySettings();
+  const { settings, importSettings } = useSalarySettings();
 
   const monthlyData = data;
 
@@ -423,25 +455,41 @@ export const useOvertimeData = () => {
     JSON.stringify({ version: 2, overtime: monthlyData, settings: settings }, null, 2), 
   [monthlyData, settings]);
 
-  const importData = React.useCallback(async (dataString: string) => {
+  const importData = React.useCallback(async (dataString: string): Promise<boolean> => {
     try {
-      const importedData = JSON.parse(dataString);
-      const overtimeToProcess = (importedData.version === 2 && importedData.overtime) ? importedData.overtime : importedData;
-      
-      // Versiyon 2 değilse bile settings varsa import etmeyi dene
-      const settingsToImport = importedData.settings;
-      if (settingsToImport) {
-        importSettings(settingsToImport);
-      }
-      
-      const validatedData = validateAndCleanData(overtimeToProcess);
-      
-      // Merge yerine üzerine yaz (Full restore)
-      globalData = validatedData;
+      // 1) ÖNCE HER ŞEYİ DOĞRULA — bu aşamada hiçbir şeye dokunulmaz.
+      const parsed = parseBackupPayload(dataString);
+      if (!parsed) return false; // geçerli bir yedek değil; mevcut veri korunur
+
+      const validatedData = validateAndCleanData(filterImportedMonths(parsed.overtime));
+
+      // Dosyada kayıt var ama hiçbiri geçerli değilse bozuk/yanlış bir dosyadır;
+      // "boş veriyle tam geri yükleme" mevcut tüm kayıtları silerdi.
+      if (countEntries(parsed.overtime) > 0 && countEntries(validatedData) === 0) return false;
+
+      // 2) YAZ — önce veri; ayarlar yalnızca veri kalıcı kaydedilirse uygulanır.
+      const previousData = globalData;
+      const previousWasLoaded = isDataLoaded;
+      globalData = validatedData; // Merge yerine üzerine yaz (Full restore)
       isDataLoaded = true;
-      await saveGlobalData();
+      const saved = await saveGlobalData();
+      if (!saved) {
+        // Kalıcı kayıt başarısız: bellekteki durumu geri al. Veri daha önce
+        // yüklüyse diskteki yarım yazmayı eski haliyle düzeltmeyi dene (yüklü
+        // değilken tam kayıt, diskteki tüm ayları silerdi — o yüzden atlanır).
+        globalData = previousData;
+        isDataLoaded = previousWasLoaded;
+        if (previousWasLoaded) await saveGlobalData();
+        dataEmitter.emit();
+        return false;
+      }
+
+      if (parsed.settings) {
+        importSettings(parsed.settings as Parameters<typeof importSettings>[0]);
+      }
       return true;
     } catch (error) {
+      console.error('Yedek içe aktarılamadı:', error);
       return false;
     }
   }, [importSettings]);
