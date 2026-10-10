@@ -46,7 +46,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-300">
       <div 
         className="bg-gray-50 dark:bg-dark-bg rounded-[32px] w-full max-w-md shadow-2xl flex flex-col max-h-[90vh] border border-white/10 overflow-hidden relative transition-all duration-300"
         style={modalStyle}
@@ -92,7 +92,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                         type="text" 
                         value={formData.firstName} 
                         onChange={(e) => handleInputChange('firstName', e.target.value)} 
-                        className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" 
+                        className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" 
                       />
                     </div>
                     <div className="space-y-1">
@@ -101,7 +101,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                         type="text" 
                         value={formData.lastName} 
                         onChange={(e) => handleInputChange('lastName', e.target.value)} 
-                        className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" 
+                        className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" 
                       />
                     </div>
                   </div>
@@ -165,7 +165,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                               type="date" 
                               value={formData.shiftStartDate} 
                               onChange={(e) => handleInputChange('shiftStartDate', e.target.value)} 
-                              className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-none" 
+                              className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-hidden" 
                             />
                             <Calendar size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                           </div>
@@ -175,7 +175,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           <select
                             value={formData.shiftInitialType}
                             onChange={(e) => handleInputChange('shiftInitialType', e.target.value as any)}
-                            className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-none"
+                            className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-hidden"
                           >
                             {formData.shiftSystemType === '3-shift' ? (
                               <>
@@ -214,7 +214,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                                     type="time"
                                     value={startValue}
                                     onChange={(e) => handleInputChange('shiftStartTimes', { ...formData.shiftStartTimes, [type]: e.target.value } as any)}
-                                    className="w-full p-2 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-none"
+                                    className="w-full p-2 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 outline-hidden"
                                   />
                                   <Clock size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
@@ -259,7 +259,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Çalışma Düzeni</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-4 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-4 shadow-xs">
                   <div className="space-y-2">
                     <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1 tracking-wider">Standart Mesai Saatleri</label>
                     <div className="grid grid-cols-2 gap-3">
@@ -270,7 +270,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                             type="time"
                             value={formData.defaultStartTime}
                             onChange={(e) => handleInputChange('defaultStartTime', e.target.value)}
-                            className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-black outline-none text-center text-gray-800 dark:text-white"
+                            className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-black outline-hidden text-center text-gray-800 dark:text-white"
                           />
                           <Clock size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
@@ -282,7 +282,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                             type="time"
                             value={formData.defaultEndTime}
                             onChange={(e) => handleInputChange('defaultEndTime', e.target.value)}
-                            className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-black outline-none text-center text-gray-800 dark:text-white"
+                            className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-black outline-hidden text-center text-gray-800 dark:text-white"
                           />
                           <Clock size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
@@ -299,7 +299,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="grid grid-cols-3 gap-1 bg-gray-100 dark:bg-gray-900/60 p-1 rounded-2xl border border-gray-200/50 dark:border-gray-800 shadow-inner">
                       <button
                         onClick={() => handleInputChange('isSaturdayWorkManual', false)}
-                        className={`py-2 px-1 rounded-xl text-[0.625rem] font-black transition-all duration-300 ${!formData.isSaturdayWorkManual ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-sm border border-gray-100 dark:border-gray-700' : 'text-gray-500'}`}
+                        className={`py-2 px-1 rounded-xl text-[0.625rem] font-black transition-all duration-300 ${!formData.isSaturdayWorkManual ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-xs border border-gray-100 dark:border-gray-700' : 'text-gray-500'}`}
                       >
                         OTOMATİK
                       </button>
@@ -336,14 +336,14 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Aylık Toplam Saat</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" value={formData.monthlyWorkingHours} onChange={(e) => handleInputChange('monthlyWorkingHours', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('monthlyWorkingHours')} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" value={formData.monthlyWorkingHours} onChange={(e) => handleInputChange('monthlyWorkingHours', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('monthlyWorkingHours')} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <Clock size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Günlük Standart</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" value={formData.dailyWorkingHours} onChange={(e) => handleInputChange('dailyWorkingHours', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('dailyWorkingHours')} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" value={formData.dailyWorkingHours} onChange={(e) => handleInputChange('dailyWorkingHours', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('dailyWorkingHours')} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <Clock size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                       </div>
                     </div>
@@ -357,19 +357,19 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-200 pb-4">
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Gelir Bilgileri</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Aylık Net Maaş</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" value={formData.monthlyGrossSalary} onChange={(e) => handleInputChange('monthlyGrossSalary', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('monthlyGrossSalary')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" value={formData.monthlyGrossSalary} onChange={(e) => handleInputChange('monthlyGrossSalary', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('monthlyGrossSalary')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                       </div>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Prim / İkramiye</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" value={formData.bonus} onChange={(e) => handleInputChange('bonus', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('bonus')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" value={formData.bonus} onChange={(e) => handleInputChange('bonus', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('bonus')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                       </div>
                     </div>
@@ -395,7 +395,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       <div className="space-y-1">
                         <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Günlük Yemek</label>
                         <div className="relative">
-                          <input type="text" inputMode="decimal" value={formData.dailyMealAllowance} onChange={(e) => handleInputChange('dailyMealAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('dailyMealAllowance')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                          <input type="text" inputMode="decimal" value={formData.dailyMealAllowance} onChange={(e) => handleInputChange('dailyMealAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('dailyMealAllowance')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                         </div>
                       </div>
@@ -425,7 +425,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                         </div>
                       </div>
                       <div className={`w-10 h-5 rounded-full relative transition-colors ${formData.showMealInExport ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
-                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all shadow-sm ${formData.showMealInExport ? 'left-6' : 'left-1'}`} />
+                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all shadow-xs ${formData.showMealInExport ? 'left-6' : 'left-1'}`} />
                       </div>
                     </button>
                     
@@ -436,7 +436,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           <label className="text-[0.5rem] font-black text-gray-500 uppercase">Gidiş Ücreti</label>
                         </div>
                         <div className="relative">
-                          <input type="text" inputMode="decimal" value={formData.departureTravelAllowance} onChange={(e) => handleInputChange('departureTravelAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('departureTravelAllowance')} className="w-full p-2 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                          <input type="text" inputMode="decimal" value={formData.departureTravelAllowance} onChange={(e) => handleInputChange('departureTravelAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('departureTravelAllowance')} className="w-full p-2 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden" />
                           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">₺</span>
                         </div>
                       </div>
@@ -446,7 +446,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           <label className="text-[0.5rem] font-black text-gray-500 uppercase">Dönüş Ücreti</label>
                         </div>
                         <div className="relative">
-                          <input type="text" inputMode="decimal" value={formData.returnTravelAllowance} onChange={(e) => handleInputChange('returnTravelAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('returnTravelAllowance')} className="w-full p-2 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none" />
+                          <input type="text" inputMode="decimal" value={formData.returnTravelAllowance} onChange={(e) => handleInputChange('returnTravelAllowance', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('returnTravelAllowance')} className="w-full p-2 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden" />
                           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">₺</span>
                         </div>
                       </div>
@@ -457,7 +457,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Yasal Kesintiler</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-2.5 space-y-2.5 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-2.5 space-y-2.5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-left">
                       <div className={`p-1.5 rounded-lg transition-colors ${formData.hasSalaryAttachment ? 'bg-red-50 dark:bg-red-900/30 text-red-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-400'}`}>
@@ -468,7 +468,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="flex items-center gap-2">
                       {formData.hasSalaryAttachment && (
                         <div className="relative w-16 animate-in fade-in slide-in-from-right-2 duration-200">
-                          <input type="text" inputMode="decimal" value={formData.salaryAttachmentRate} onChange={(e) => handleInputChange('salaryAttachmentRate', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('salaryAttachmentRate')} className="w-full p-1 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-[0.625rem] font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                          <input type="text" inputMode="decimal" value={formData.salaryAttachmentRate} onChange={(e) => handleInputChange('salaryAttachmentRate', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('salaryAttachmentRate')} className="w-full p-1 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-[0.625rem] font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                           <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.5625rem] text-gray-400 font-bold pointer-events-none">%</span>
                         </div>
                       )}
@@ -488,7 +488,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="flex items-center gap-2">
                       {formData.hasTES && (
                         <div className="relative w-16 animate-in fade-in slide-in-from-right-2 duration-200">
-                          <input type="text" inputMode="decimal" value={formData.tesRate} onChange={(e) => handleInputChange('tesRate', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('tesRate')} className="w-full p-1 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-[0.625rem] font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                          <input type="text" inputMode="decimal" value={formData.tesRate} onChange={(e) => handleInputChange('tesRate', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('tesRate')} className="w-full p-1 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-[0.625rem] font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                           <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.5625rem] text-gray-400 font-bold pointer-events-none">%</span>
                         </div>
                       )}
@@ -502,33 +502,33 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Mesai Katsayıları</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 shadow-xs">
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                     <div className="flex items-center justify-between">
                       <label className="text-[0.5625rem] font-black text-gray-500 uppercase">Haftaiçi</label>
                       <div className="relative w-16">
-                        <input type="text" value={formData.weekdayMultiplier} onChange={(e) => handleInputChange('weekdayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                        <input type="text" value={formData.weekdayMultiplier} onChange={(e) => handleInputChange('weekdayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                         <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">x</span>
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <label className="text-[0.5625rem] font-black text-gray-500 uppercase">Cumartesi</label>
                       <div className="relative w-16">
-                        <input type="text" value={formData.saturdayMultiplier} onChange={(e) => handleInputChange('saturdayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                        <input type="text" value={formData.saturdayMultiplier} onChange={(e) => handleInputChange('saturdayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                         <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">x</span>
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <label className="text-[0.5625rem] font-black text-gray-500 uppercase">Pazar</label>
                       <div className="relative w-16">
-                        <input type="text" value={formData.sundayMultiplier} onChange={(e) => handleInputChange('sundayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                        <input type="text" value={formData.sundayMultiplier} onChange={(e) => handleInputChange('sundayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                         <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">x</span>
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <label className="text-[0.5625rem] font-black text-gray-500 uppercase">Bayram</label>
                       <div className="relative w-16">
-                        <input type="text" value={formData.holidayMultiplier} onChange={(e) => handleInputChange('holidayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-none text-right pr-4 text-gray-800 dark:text-white" />
+                        <input type="text" value={formData.holidayMultiplier} onChange={(e) => handleInputChange('holidayMultiplier', e.target.value)} className="w-full p-1.5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg text-xs font-black outline-hidden text-right pr-4 text-gray-800 dark:text-white" />
                         <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">x</span>
                       </div>
                     </div>
@@ -542,7 +542,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-200 pb-4">
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Brüt / Net Maaş Hesaplayıcı</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                   <p className="text-[0.5625rem] text-gray-500 dark:text-gray-400 font-bold italic px-0.5 flex items-center gap-1">
                     <Info size={10} />
                     Brüt maaşınızı girin; gelir vergisi dilimi otomatik tespit edilir.
@@ -578,7 +578,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       <div className="space-y-1">
                         <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">Asgari Ücret (Brüt)</label>
                         <div className="relative">
-                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
+                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.minimumWageGross} onChange={(e) => handleInputChange('minimumWageGross', e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden disabled:opacity-50" />
                           <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.625rem]">₺</span>
                         </div>
                       </div>
@@ -588,14 +588,14 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           <div className="space-y-1">
                             <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">{n}. Dilim Üst Sınırı</label>
                             <div className="relative">
-                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
+                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Limit`]} onChange={(e) => handleInputChange(`taxBracket${n}Limit` as any, e.target.value)} className="w-full p-2 pr-6 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden disabled:opacity-50" />
                               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">₺</span>
                             </div>
                           </div>
                           <div className="space-y-1">
                             <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">{n}. Dilim Oranı</label>
                             <div className="relative">
-                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
+                              <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={(formData as any)[`taxBracket${n}Rate`]} onChange={(e) => handleInputChange(`taxBracket${n}Rate` as any, e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden disabled:opacity-50" />
                               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">%</span>
                             </div>
                           </div>
@@ -605,7 +605,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       <div className="space-y-1 w-1/2">
                         <label className="text-[0.5rem] font-black text-gray-400 uppercase ml-1">5. Dilim Oranı (Sınırsız)</label>
                         <div className="relative">
-                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-none disabled:opacity-50" />
+                          <input disabled={formData.useOfficialRates ?? true} type="text" inputMode="decimal" value={formData.taxBracket5Rate} onChange={(e) => handleInputChange('taxBracket5Rate', e.target.value)} className="w-full p-2 pr-5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-800 dark:text-white outline-hidden disabled:opacity-50" />
                           <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none text-[0.5625rem]">%</span>
                         </div>
                       </div>
@@ -622,14 +622,14 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Brüt Maaş</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" placeholder="0" value={taxCalcGross} onChange={(e) => setTaxCalcGross(e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" placeholder="0" value={taxCalcGross} onChange={(e) => setTaxCalcGross(e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                       </div>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Yıl İçi Matrah (ops.)</label>
                       <div className="relative">
-                        <input type="text" inputMode="decimal" placeholder="0" value={taxCalcCumulativeBase} onChange={(e) => setTaxCalcCumulativeBase(e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                        <input type="text" inputMode="decimal" placeholder="0" value={taxCalcCumulativeBase} onChange={(e) => setTaxCalcCumulativeBase(e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                       </div>
                     </div>
@@ -678,11 +678,11 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-200 pb-4">
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Hesaplama Parametreleri</h3>
-                <div className="bg-amber-50/30 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-800/20 p-3 space-y-3 shadow-sm">
+                <div className="bg-amber-50/30 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-800/20 p-3 space-y-3 shadow-xs">
                   <div className="space-y-1">
                     <label className="text-[0.5625rem] font-black text-amber-600 dark:text-amber-400 uppercase ml-1">İşe Giriş Tarihi</label>
                     <div className="relative">
-                      <input type="date" value={formData.employmentStartDate || ''} onChange={(e) => handleInputChange('employmentStartDate', e.target.value)} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-sm font-bold text-amber-900 dark:text-amber-100 outline-none" />
+                      <input type="date" value={formData.employmentStartDate || ''} onChange={(e) => handleInputChange('employmentStartDate', e.target.value)} className="w-full p-2.5 pr-8 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-sm font-bold text-amber-900 dark:text-amber-100 outline-hidden" />
                       <Calendar size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-400 pointer-events-none" />
                     </div>
                   </div>
@@ -690,7 +690,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                   <div className="space-y-1">
                     <label className="text-[0.5625rem] font-black text-amber-600 dark:text-amber-400 uppercase ml-1">Esas Brüt Maaş</label>
                     <div className="relative">
-                      <input type="text" inputMode="decimal" value={formData.severanceBaseGross} onChange={(e) => handleInputChange('severanceBaseGross', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('severanceBaseGross')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-sm font-bold text-amber-900 dark:text-amber-100 outline-none" />
+                      <input type="text" inputMode="decimal" value={formData.severanceBaseGross} onChange={(e) => handleInputChange('severanceBaseGross', e.target.value)} onFocus={handleNumericFocus} onBlur={handleNumericBlur('severanceBaseGross')} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-sm font-bold text-amber-900 dark:text-amber-100 outline-hidden" />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-400 font-bold pointer-events-none">₺</span>
                     </div>
                   </div>
@@ -699,14 +699,14 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-amber-600 dark:text-amber-400 uppercase ml-1">Yasal Tavan</label>
                       <div className="relative">
-                        <input type="text" value={formData.severanceCeiling} onChange={(e) => handleInputChange('severanceCeiling', e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-100 outline-none" />
+                        <input type="text" value={formData.severanceCeiling} onChange={(e) => handleInputChange('severanceCeiling', e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-100 outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-400 font-bold pointer-events-none">₺</span>
                       </div>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[0.5625rem] font-black text-amber-600 dark:text-amber-400 uppercase ml-1">Damga Vergisi</label>
                       <div className="relative">
-                        <input type="text" value={formData.severanceStampTaxRate} onChange={(e) => handleInputChange('severanceStampTaxRate', e.target.value)} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-100 outline-none" />
+                        <input type="text" value={formData.severanceStampTaxRate} onChange={(e) => handleInputChange('severanceStampTaxRate', e.target.value)} className="w-full p-2.5 bg-white dark:bg-gray-900 border border-amber-100 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-100 outline-hidden" />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-400 font-bold pointer-events-none">%</span>
                       </div>
                     </div>
@@ -738,13 +738,13 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                         <span className="text-xs font-bold opacity-90">Ana ekranda göster (Kıdem + İhbar)</span>
                       </div>
                       <div className={`w-10 h-5 rounded-full relative transition-colors bg-black/20 shadow-inner`}>
-                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.showSeverancePay ? 'translate-x-4' : 'translate-x-0'} shadow-sm`} />
+                        <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.showSeverancePay ? 'translate-x-4' : 'translate-x-0'} shadow-xs`} />
                       </div>
                     </button>
                   </div>
                 </div>
               ) : severancePreview && !severancePreview.eligible ? (
-                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-800/30 animate-in fade-in zoom-in-95 duration-200 shadow-sm text-center py-4">
+                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-800/30 animate-in fade-in zoom-in-95 duration-200 shadow-xs text-center py-4">
                   <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center mx-auto mb-2 text-amber-600 dark:text-amber-400">
                     <Info size={20} />
                   </div>
@@ -756,11 +756,11 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">İhbar (Bildirim) Tazminatı</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                   <div className="space-y-1">
                     <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Yıl İçi Matrah (opsiyonel)</label>
                     <div className="relative">
-                      <input type="text" inputMode="decimal" placeholder="0" value={formData.noticePayCumulativeBase} onChange={(e) => handleInputChange('noticePayCumulativeBase', e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none" />
+                      <input type="text" inputMode="decimal" placeholder="0" value={formData.noticePayCumulativeBase} onChange={(e) => handleInputChange('noticePayCumulativeBase', e.target.value)} className="w-full p-2.5 pr-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden" />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
                     </div>
                   </div>
@@ -802,7 +802,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Yıllık İzin</h3>
                 {annualLeavePreview ? (
-                  <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                  <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                     <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
                       <Palmtree size={14} />
                       <span className="text-[0.5625rem] font-bold">
@@ -829,7 +829,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           inputMode="numeric"
                           value={formData.usedAnnualLeaveDays}
                           onChange={(e) => handleInputChange('usedAnnualLeaveDays', e.target.value)}
-                          className="w-full p-2.5 pr-10 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none"
+                          className="w-full p-2.5 pr-10 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-400 font-bold pointer-events-none">gün</span>
                       </div>
@@ -850,7 +850,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Görünüm ve Kullanım</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-4 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-4 shadow-xs">
                   <ThemeSwitcher />
                   <FontSizeSwitcher />
                 </div>
@@ -860,7 +860,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Hatırlatıcılar</h3>
 
                 {reminderPermissions.needsAttention && (
-                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-2xl p-3 space-y-2 shadow-sm">
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-2xl p-3 space-y-2 shadow-xs">
                     <div className="flex items-start gap-2">
                       <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
                       <p className="text-[0.6875rem] text-red-700 dark:text-red-300 leading-snug">
@@ -890,7 +890,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                   </div>
                 )}
 
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                   <div
                     className="flex items-center justify-between cursor-pointer"
                     onClick={() => handleInputChange('salaryReminderEnabled', !formData.salaryReminderEnabled)}
@@ -921,7 +921,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                             onChange={(e) => handleInputChange('salaryReminderDay', e.target.value as any)}
                             onFocus={handleNumericFocus}
                             onBlur={handleBoundedIntegerBlur('salaryReminderDay', 1, 31, 1)}
-                            className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none"
+                            className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden"
                           />
                           <Calendar size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
@@ -933,7 +933,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                             type="time"
                             value={formData.salaryReminderTime ?? '09:00'}
                             onChange={(e) => handleInputChange('salaryReminderTime', e.target.value)}
-                            className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none"
+                            className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden"
                           />
                           <Clock size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         </div>
@@ -1028,7 +1028,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                               onChange={(e) => handleInputChange('workEndReminderMinutesBefore', e.target.value as any)}
                               onFocus={handleNumericFocus}
                               onBlur={handleBoundedIntegerBlur('workEndReminderMinutesBefore', 1, 60, 5)}
-                              className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-none"
+                              className="w-full p-2.5 pr-7 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-sm font-bold text-gray-800 dark:text-white outline-hidden"
                             />
                             <Clock size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                           </div>
@@ -1060,7 +1060,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Sürüm ve Güncelleme</h3>
-                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-sm">
+                <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-blue-500">

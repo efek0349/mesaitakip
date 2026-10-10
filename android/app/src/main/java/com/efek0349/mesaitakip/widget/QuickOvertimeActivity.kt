@@ -1,7 +1,10 @@
 package com.efek0349.mesaitakip.widget
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Bundle
@@ -198,10 +201,11 @@ class QuickOvertimeActivity : Activity() {
         val hours = selectedHours
         val minutes = MINUTE_STEPS[selectedMinutesIndex]
 
-        if (hours == 0 && minutes == 0) {
-            Toast.makeText(this, getString(R.string.quick_overtime_toast_zero), Toast.LENGTH_SHORT).show()
-            return
-        }
+        // 0 saat / 0 dakika = "bugünün mesaisini sil" isteği. Widget'taki (bkz.
+        // MesaiWidgetProvider.confirmEntry) davranışla BİREBİR aynı: eskiden burada
+        // sadece "silindi" toast'ı gösterilip hiçbir şey yazılmıyordu, yani kullanıcıya
+        // silindi deniyor ama kayıt silinmiyordu.
+        val isResetRequest = hours == 0 && minutes == 0
 
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
 
@@ -209,17 +213,50 @@ class QuickOvertimeActivity : Activity() {
             put("date", today)
             put("hours", hours)
             put("minutes", minutes)
+            // JS tarafı (processPendingWidgetEntries) bu bayrağı görünce o tarihteki
+            // 'overtime' kaydını eklemek yerine SİLER.
+            put("delete", isResetRequest)
         }
 
         val existingRaw = prefs.getString("quick-widget-pending", null)
-        val pendingArray = if (existingRaw != null) JSONArray(existingRaw) else JSONArray()
+        // Bozuk (JSON'u çözülemeyen) bir kuyruk, kayıt eklemeyi çökertmesin; JS tarafı
+        // bozuk kuyruğu zaten kurtarılamaz sayıp temizliyor.
+        val pendingArray = try {
+            if (existingRaw != null) JSONArray(existingRaw) else JSONArray()
+        } catch (e: org.json.JSONException) {
+            JSONArray()
+        }
         pendingArray.put(entry)
 
+        // apply() asenkron yazar; bu ekran hemen finish() ediyor ve süreç yeni açılmış
+        // olabilir. Kayıt kuyruğuna yazmanın diske ulaştığından emin olmak için commit().
         prefs.edit()
             .putString("quick-widget-pending", pendingArray.toString())
-            .apply()
+            .commit()
 
-        Toast.makeText(this, getString(R.string.quick_overtime_toast_added), Toast.LENGTH_SHORT).show()
+        // Ana ekrandaki widget'ın "Bu Ay" özeti, kayıt uygulamaya işlenmeden de (kuyruğu
+        // salt-okunur ekleyerek) güncel hesaplanır. Widget'taki "Ekle" bunu hemen
+        // yapıyor; kısayol yapmadığı için özet ancak uygulama açılınca yenileniyordu.
+        refreshWidgets()
+
+        val toastRes = if (isResetRequest) R.string.quick_overtime_toast_zero else R.string.quick_overtime_toast_added
+        Toast.makeText(this, getString(toastRes), Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    /** Eklenmiş tüm widget'ları yeniden çizdirir (WidgetUpdatePlugin.refresh ile aynı yöntem). */
+    private fun refreshWidgets() {
+        try {
+            val manager = AppWidgetManager.getInstance(this)
+            val ids = manager.getAppWidgetIds(ComponentName(this, MesaiWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val updateIntent = Intent(this, MesaiWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            }
+            sendBroadcast(updateIntent)
+        } catch (e: Exception) {
+            // Widget yenilenemezse bile kayıt kuyruğa yazıldı; bunu sessizce geç.
+        }
     }
 }

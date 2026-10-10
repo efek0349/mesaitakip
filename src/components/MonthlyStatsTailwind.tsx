@@ -231,7 +231,7 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
       {/* Detail Sections */}
       {showOvertimeDetails && (
         <div className="px-1 pb-4 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="p-3 bg-white dark:bg-gray-900/50 rounded-2xl border border-indigo-100 dark:border-indigo-800/50 space-y-2.5 shadow-sm">
+          <div className="p-3 bg-white dark:bg-gray-900/50 rounded-2xl border border-indigo-100 dark:border-indigo-800/50 space-y-2.5 shadow-xs">
             <div className="flex items-center gap-2 px-1 mb-2">
               <div className="w-1 h-3 bg-indigo-500 rounded-full" />
               <span className="text-[0.625rem] font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-widest">Mesai Dökümü</span>
@@ -320,7 +320,7 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
 
       {showSeveranceDetails && severanceData && (
         <div className="px-1 pb-4 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="p-4 bg-white dark:bg-gray-900/50 rounded-2xl border border-emerald-100 dark:border-emerald-800/50 space-y-3 shadow-sm">
+          <div className="p-4 bg-white dark:bg-gray-900/50 rounded-2xl border border-emerald-100 dark:border-emerald-800/50 space-y-3 shadow-xs">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <div className="w-1 h-3 bg-emerald-500 rounded-full" />
@@ -358,7 +358,7 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
 
       {showLeaveHolidayDetails && (
         <div className="px-1 pb-4 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="p-3 bg-white dark:bg-gray-900/50 rounded-2xl border border-amber-100 dark:border-amber-800/50 space-y-2 shadow-sm">
+          <div className="p-3 bg-white dark:bg-gray-900/50 rounded-2xl border border-amber-100 dark:border-amber-800/50 space-y-2 shadow-xs">
             <div className="flex items-center gap-2 px-1">
               <div className="w-1 h-3 bg-amber-500 rounded-full" />
               <span className="text-[0.625rem] font-black text-amber-700 dark:text-amber-300 uppercase tracking-widest">Yıllık İzin</span>

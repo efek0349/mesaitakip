@@ -48,7 +48,7 @@ export const AboutModalTailwind: React.FC<AboutModalProps> = ({ isOpen, onClose 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-hidden animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-hidden animate-in fade-in duration-300">
       <div 
         className="bg-gray-50 dark:bg-dark-bg rounded-[32px] w-full max-w-md shadow-2xl flex flex-col max-h-[90vh] border border-white/10 overflow-hidden transition-all duration-300"
         style={modalStyle}
@@ -165,7 +165,7 @@ export const AboutModalTailwind: React.FC<AboutModalProps> = ({ isOpen, onClose 
             {/* Key Features */}
             <section className="space-y-1.5">
               <SectionTitle>Temel Özellikler</SectionTitle>
-              <ul className="bg-white dark:bg-gray-800/40 rounded-[22px] border border-gray-100 dark:border-gray-800 p-3 space-y-0.5 shadow-sm">
+              <ul className="bg-white dark:bg-gray-800/40 rounded-[22px] border border-gray-100 dark:border-gray-800 p-3 space-y-0.5 shadow-xs">
                 <FeatureItem>Aylık mesai ve ücret takibi</FeatureItem>
                 <FeatureItem>Resmi tatil ve hafta sonu katsayıları</FeatureItem>
                 <FeatureItem>Bulut yedekleme ve veri güvenliği</FeatureItem>

@@ -5,6 +5,7 @@ import { getMonthKey, getDateKey, calculateEffectiveHours } from '../utils/dateU
 import { useSalarySettings } from './useSalarySettings';
 import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
+import { showToast } from '../utils/toastUtils';
 import { parseBackupPayload, filterImportedMonths, countEntries } from '../utils/importValidation';
 
 import { EventEmitter } from '../utils/EventEmitter';
@@ -95,8 +96,32 @@ const validateAndCleanData = (data: any): MonthlyData => {
 // birebir aynı şekilde (tarih+tür bazlı, var olanı değiştir/yoksa ekle)
 // entegre ediyor, sonra kuyruğu temizliyor. Böylece native yazma ile JS'in
 // kendi state'i arasında hiçbir çakışma/veri kaybı riski kalmıyor.
+// Kuyruğu temizlerken: JS kaydı işlerken native taraf (widget / kısayol) kuyruğa
+// yeni bir kayıt eklemiş olabilir. Kuyruğun tamamını silmek o kaydı kaybettirirdi;
+// bu yüzden sadece işlenen baştaki kısım silinir, sonradan eklenenler korunur
+// (native taraf kuyruğa yalnızca sona ekler).
+const clearProcessedWidgetQueue = async (snapshotRaw: string, processedCount: number) => {
+  const currentRaw = await storage.get('quick-widget-pending');
+  if (!currentRaw || currentRaw === snapshotRaw) {
+    await storage.remove('quick-widget-pending');
+    return;
+  }
+  let remaining: unknown[] = [];
+  try {
+    const current = JSON.parse(currentRaw);
+    if (Array.isArray(current)) remaining = current.slice(processedCount);
+  } catch {
+    // Bozuk kuyruk — işlenenle birlikte silinir (zaten kurtarılamaz).
+  }
+  if (remaining.length > 0) await storage.set('quick-widget-pending', JSON.stringify(remaining));
+  else await storage.remove('quick-widget-pending');
+};
+
+let lastPendingErrorToastAt = 0;
+
 export const processPendingWidgetEntries = async () => {
   let pending: any;
+  let snapshotRaw = '';
 
   // 1. AŞAMA: Kuyruğu oku ve ayrıştır. Bu aşamada hata olursa (JSON gerçekten
   // bozuksa) kurtarma imkanı yoktur, güvenle silinir — aksi halde her açılışta
@@ -105,6 +130,7 @@ export const processPendingWidgetEntries = async () => {
     const pendingRaw = await storage.get('quick-widget-pending');
     if (!pendingRaw) return;
     pending = JSON.parse(pendingRaw);
+    snapshotRaw = pendingRaw;
   } catch (parseError) {
     console.error('Widget bekleme kuyruğu okunamadı/bozuk, temizleniyor:', parseError);
     await storage.remove('quick-widget-pending').catch(() => {});
@@ -172,11 +198,35 @@ export const processPendingWidgetEntries = async () => {
         throw new Error(`Widget kaydı kalıcı hale getirilemedi (${monthKey})`);
       }
     }
-    await storage.remove('quick-widget-pending');
+    await clearProcessedWidgetQueue(snapshotRaw, pending.length);
+    // Kullanıcıya geri bildirim: widget/kısayoldan eklenen kayıtlar uygulamaya işlendi.
+    showToast(
+      pending.length === 1 ? 'Widget kaydı uygulamaya işlendi.' : `${pending.length} widget kaydı uygulamaya işlendi.`,
+      'success'
+    );
   } catch (error) {
     console.error('Widget bekleme kuyruğu işlenirken hata oluştu, bir sonraki açılışta tekrar denenecek:', error);
     // Kuyruğu BİLEREK silmiyoruz — veri kaybını önlemek için.
+    // Sessiz kalmak "eklendi dediği hâlde görünmüyor" sorununu gizliyordu; artık hata görünür.
+    // Periyodik kontrol aynı hatayı tekrar tekrar üretebilir; toast'ı sınırla.
+    if (Date.now() - lastPendingErrorToastAt > 30000) {
+      lastPendingErrorToastAt = Date.now();
+      showToast(`Widget kayıtları işlenemedi: ${error instanceof Error ? error.message : String(error)}`, 'error', 6000);
+    }
   }
+};
+
+// Uygulama öne geldiğinde (resume / appStateChange / visibilitychange) çağrılır.
+// Aynı anda birden fazla olay gelirse tek bir işlem çalışır; veri henüz yüklenmediyse
+// bir şey yapmaz (ilk yükleme zaten kuyruğu işliyor).
+let pendingSyncInFlight: Promise<void> | null = null;
+export const syncPendingWidgetEntries = (): Promise<void> => {
+  if (!isDataLoaded) return Promise.resolve();
+  if (pendingSyncInFlight) return pendingSyncInFlight;
+  pendingSyncInFlight = processPendingWidgetEntries().finally(() => {
+    pendingSyncInFlight = null;
+  });
+  return pendingSyncInFlight;
 };
 
 const loadGlobalData = async () => {

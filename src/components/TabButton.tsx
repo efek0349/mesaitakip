@@ -45,7 +45,7 @@ const TabButtonInner = <T extends string>({
       onClick={() => setActiveTab(id)}
       role="tab"
       aria-selected={isActive}
-      className={`group relative flex items-center justify-center transition-all duration-300 active:scale-95 overflow-hidden outline-none ${
+      className={`group relative flex items-center justify-center transition-all duration-300 active:scale-95 overflow-hidden outline-hidden ${
         variant === 'vertical' ? 'flex-col py-2 px-1 gap-1' : 'flex-row py-2 px-3 gap-2'
       } ${roundedClass} ${
         isActive 

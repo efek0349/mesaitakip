@@ -19,7 +19,7 @@ const SudokuGameTailwind: React.FC = () => {
         <div className="flex gap-1">
           <button
             onClick={startNewGame}
-            className="p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-sm"
+            className="p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-xs"
             title="Yeni Oyun"
           >
             <RotateCcw size={14} />
@@ -27,7 +27,7 @@ const SudokuGameTailwind: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-9 border-4 border-white bg-gray-900 shadow-2xl rounded-sm overflow-hidden">
+      <div className="grid grid-cols-9 border-4 border-white bg-gray-900 shadow-2xl rounded-xs overflow-hidden">
         {grid.map((row, rIndex) => (
           row.map((cell, cIndex) => {
             const isInitial = initialGrid[rIndex][cIndex] !== null;

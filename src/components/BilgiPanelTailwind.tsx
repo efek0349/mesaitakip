@@ -168,7 +168,7 @@ export const BilgiPanelTailwind: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg shadow-sm">
+          <div className="p-1.5 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg shadow-xs">
             <BookOpen className="w-4 h-4" />
           </div>
           <div>

@@ -24,10 +24,10 @@ export const ThemeSwitcher: React.FC = () => {
           onClick={toggleTheme}
           aria-label={isDark ? 'Açık moda geç' : 'Koyu moda geç'}
           aria-pressed={isDark}
-          className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800 ${isDark ? 'bg-indigo-600' : 'bg-gray-300'}`}
+          className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors duration-300 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800 ${isDark ? 'bg-indigo-600' : 'bg-gray-300'}`}
         >
           <span
-            className={`inline-block w-4 h-4 transform bg-white rounded-full shadow-sm transition-transform duration-300 ${isDark ? 'translate-x-6' : 'translate-x-1'}`}
+            className={`inline-block w-4 h-4 transform bg-white rounded-full shadow-xs transition-transform duration-300 ${isDark ? 'translate-x-6' : 'translate-x-1'}`}
           />
         </button>
       </div>

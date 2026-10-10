@@ -7,7 +7,7 @@ import { Toast } from './components/Toast';
 import { ActionIcons } from './components/ActionIcons';
 import { Win95Shell } from './components/win95/Win95Shell';
 import { useOvertimeData } from './hooks/useOvertimeData';
-import { processPendingWidgetEntries } from './hooks/useOvertimeData';
+import { syncPendingWidgetEntries } from './hooks/useOvertimeData';
 import { useSalarySettings } from './hooks/useSalarySettings';
 import { useHolidays } from './hooks/useHolidays';
 import { useTheme } from './hooks/useTheme';
@@ -207,9 +207,34 @@ const App: React.FC = () => {
   React.useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    CapacitorApp.addListener('resume', () => {
-      processPendingWidgetEntries();
+    // Tek bir olaya güvenmiyoruz: resume, appStateChange ve görünürlük olayından
+    // hangisi gelirse gelsin kuyruk işlenir (eşzamanlı çağrılar birleştirilir).
+    const sync = () => { syncPendingWidgetEntries(); };
+    const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
+
+    const resumeListener = CapacitorApp.addListener('resume', sync);
+    const stateListener = CapacitorApp.addListener('appStateChange', ({ isActive }: { isActive: boolean }) => {
+      if (isActive) sync();
     });
+    document.addEventListener('visibilitychange', onVisible);
+
+    // Ana ekran ikonundaki "Hızlı Mesai Ekle" kısayolu uygulamanın ÜSTÜNE yarı saydam
+    // bir pencere açar: uygulama arka plana gitmez, sadece duraklayıp devam eder. Bu
+    // durumda appStateChange ve visibilitychange HİÇ tetiklenmez; resume'a da tek başına
+    // güvenmiyoruz. Bu yüzden pencere odağı geri gelince ve uygulama öndeyken kısa
+    // aralıkla da kuyruğa bakıyoruz (kuyruk boşsa tek bir hafif okuma, hiçbir şey yapmaz).
+    window.addEventListener('focus', sync);
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') sync();
+    }, 2000);
+
+    return () => {
+      resumeListener.then((l: { remove: () => Promise<void> }) => l.remove());
+      stateListener.then((l: { remove: () => Promise<void> }) => l.remove());
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', sync);
+      window.clearInterval(poll);
+    };
   }, []);
 
   // Native "Hızlı Mesai Ekle" App Shortcut (bkz. android/.../res/xml/shortcuts.xml)

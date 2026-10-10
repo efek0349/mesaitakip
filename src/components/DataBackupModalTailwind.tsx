@@ -88,7 +88,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
   return (
 
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-hidden animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-hidden animate-in fade-in duration-300">
 
       <div 
 
@@ -314,7 +314,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                           onClick={() => googleDriveService.disconnect().then(() => setGoogleUser(null))}
 
-                          className="p-3 bg-red-50 dark:bg-red-900/30 text-red-500 rounded-xl active:scale-90 transition-transform shadow-sm border border-red-100 dark:border-red-900/30"
+                          className="p-3 bg-red-50 dark:bg-red-900/30 text-red-500 rounded-xl active:scale-90 transition-transform shadow-xs border border-red-100 dark:border-red-900/30"
 
                         >
 
@@ -354,7 +354,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                           {backups.length > 0 ? (
 
-                            <div className="bg-white dark:bg-gray-900 rounded-[22px] border border-gray-100 dark:border-gray-800 shadow-sm divide-y divide-gray-50 dark:divide-gray-800/50 overflow-hidden">
+                            <div className="bg-white dark:bg-gray-900 rounded-[22px] border border-gray-100 dark:border-gray-800 shadow-xs divide-y divide-gray-50 dark:divide-gray-800/50 overflow-hidden">
 
                               {backups.map(file => (
 
@@ -380,9 +380,9 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                                   <div className="flex gap-1.5">
 
-                                    <button onClick={() => handleRestore(file)} className="p-1.5 text-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-md active:scale-90 border border-blue-100/30 dark:border-blue-900/20 shadow-sm"><Download size={13} strokeWidth={2.5} /></button>
+                                    <button onClick={() => handleRestore(file)} className="p-1.5 text-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-md active:scale-90 border border-blue-100/30 dark:border-blue-900/20 shadow-xs"><Download size={13} strokeWidth={2.5} /></button>
 
-                                    <button onClick={() => handleDelete(file)} className="p-1.5 text-red-500 bg-red-50/50 dark:bg-red-900/20 rounded-md active:scale-90 border border-red-100/30 dark:border-blue-900/20 shadow-sm"><Trash2 size={13} strokeWidth={2.5} /></button>
+                                    <button onClick={() => handleDelete(file)} className="p-1.5 text-red-500 bg-red-50/50 dark:bg-red-900/20 rounded-md active:scale-90 border border-red-100/30 dark:border-blue-900/20 shadow-xs"><Trash2 size={13} strokeWidth={2.5} /></button>
 
                                   </div>
 
@@ -545,7 +545,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                               checked={!!settings.autoBackupEnabled}
                               onChange={(e) => updateSettings({ ...settings, autoBackupEnabled: e.target.checked })}
                             />
-                            <div className="w-12 h-6 bg-gray-300 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500 shadow-inner"></div>
+                            <div className="w-12 h-6 bg-gray-300 dark:bg-gray-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500 shadow-inner"></div>
                           </label>
                         </div>
 
@@ -583,7 +583,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                           <label className="text-[0.625rem] font-black text-gray-400 uppercase ml-1 tracking-widest opacity-70">Klasördeki Yedekler</label>
                           <div className="max-h-64 overflow-y-auto custom-scrollbar pr-2">
                             {folderBackups.length > 0 ? (
-                              <div className="bg-white dark:bg-gray-900 rounded-[22px] border border-gray-100 dark:border-gray-800 shadow-sm divide-y divide-gray-50 dark:divide-gray-800/50 overflow-hidden">
+                              <div className="bg-white dark:bg-gray-900 rounded-[22px] border border-gray-100 dark:border-gray-800 shadow-xs divide-y divide-gray-50 dark:divide-gray-800/50 overflow-hidden">
                                 {folderBackups.map(file => (
                                   <div key={file.name} className="py-1.5 px-3 flex items-center justify-between group hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
                                     <div className="flex items-center gap-2.5 min-w-0">
@@ -596,8 +596,8 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                                       </div>
                                     </div>
                                     <div className="flex gap-1.5 flex-shrink-0">
-                                      <button onClick={() => handleRestoreFromFolder(file.name)} className="p-1.5 text-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-md active:scale-90 border border-blue-100/30 dark:border-blue-900/20 shadow-sm"><Download size={13} strokeWidth={2.5} /></button>
-                                      <button onClick={() => handleDeleteFolderBackupFile(file.name)} className="p-1.5 text-red-500 bg-red-50/50 dark:bg-red-900/20 rounded-md active:scale-90 border border-red-100/30 dark:border-blue-900/20 shadow-sm"><Trash2 size={13} strokeWidth={2.5} /></button>
+                                      <button onClick={() => handleRestoreFromFolder(file.name)} className="p-1.5 text-blue-500 bg-blue-50/50 dark:bg-blue-900/20 rounded-md active:scale-90 border border-blue-100/30 dark:border-blue-900/20 shadow-xs"><Download size={13} strokeWidth={2.5} /></button>
+                                      <button onClick={() => handleDeleteFolderBackupFile(file.name)} className="p-1.5 text-red-500 bg-red-50/50 dark:bg-red-900/20 rounded-md active:scale-90 border border-red-100/30 dark:border-blue-900/20 shadow-xs"><Trash2 size={13} strokeWidth={2.5} /></button>
                                     </div>
                                   </div>
                                 ))}
@@ -672,7 +672,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                     onClick={() => { navigator.clipboard.writeText(exportAllData()); setMessage({type:'success', text:'Yedek metni kopyalandı!'}) }}
 
-                    className="group w-full flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 active:scale-[0.98] transition-all shadow-sm"
+                    className="group w-full flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 active:scale-[0.98] transition-all shadow-xs"
 
                   >
 
@@ -698,7 +698,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                     onClick={() => setShowPasteArea(!showPasteArea)}
 
-                    className="group w-full flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 active:scale-[0.98] transition-all shadow-sm"
+                    className="group w-full flex items-center justify-between p-4 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 active:scale-[0.98] transition-all shadow-xs"
 
                   >
 
@@ -732,7 +732,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                         placeholder="Yedek metnini buraya yapıştırın..." 
 
-                        className="w-full h-32 p-4 text-[0.625rem] font-mono border-2 rounded-[20px] dark:bg-gray-950 dark:text-white border-gray-200 dark:border-gray-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-inner resize-none" 
+                        className="w-full h-32 p-4 text-[0.625rem] font-mono border-2 rounded-[20px] dark:bg-gray-950 dark:text-white border-gray-200 dark:border-gray-800 focus:ring-2 focus:ring-blue-500 outline-hidden shadow-inner resize-none" 
 
                       />
 
@@ -848,7 +848,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
 
                         placeholder="Doğrulanacak log metnini buraya yapıştırın..." 
 
-                        className="w-full h-36 p-4 text-[0.625rem] font-mono border-2 rounded-[20px] dark:bg-gray-950 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 focus:ring-2 focus:ring-emerald-500 outline-none shadow-inner resize-none" 
+                        className="w-full h-36 p-4 text-[0.625rem] font-mono border-2 rounded-[20px] dark:bg-gray-950 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 focus:ring-2 focus:ring-emerald-500 outline-hidden shadow-inner resize-none" 
 
                       />
 
@@ -1076,7 +1076,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                         type="date"
                         value={newHolidayDate}
                         onChange={(e) => setNewHolidayDate(e.target.value)}
-                        className="w-full p-3.5 pr-10 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
+                        className="w-full p-3.5 pr-10 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-hidden shadow-inner"
                       />
                       <CalendarDays size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     </div>
@@ -1089,7 +1089,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                       value={newHolidayName}
                       onChange={(e) => setNewHolidayName(e.target.value)}
                       placeholder="Örn: Kurban Bayramı 1. Gün"
-                      className="w-full p-3.5 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
+                      className="w-full p-3.5 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-hidden shadow-inner"
                     />
                   </div>
 
@@ -1101,7 +1101,7 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                       onChange={(e) => setNewHolidayShortName(e.target.value)}
                       placeholder="Örn: Kurban"
                       maxLength={10}
-                      className="w-full p-3.5 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
+                      className="w-full p-3.5 text-sm font-bold border-2 rounded-2xl dark:bg-gray-950 dark:text-gray-200 border-indigo-100 dark:border-indigo-800 focus:ring-2 focus:ring-indigo-500 outline-hidden shadow-inner"
                     />
                   </div>
 

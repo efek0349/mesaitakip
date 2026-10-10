@@ -14,14 +14,14 @@ const WordSearchGameTailwind: React.FC = () => {
     <div className="flex flex-col items-center p-4 bg-gray-800 rounded-lg w-full max-w-sm mx-auto select-none">
       <div className="flex justify-between items-center w-full mb-2">
         <h3 className="text-white font-bold text-sm">KELİME BULMACA</h3>
-        <button onClick={startNewGame} className="p-1.5 bg-orange-500 text-white rounded-lg active:bg-orange-600 shadow-sm">
+        <button onClick={startNewGame} className="p-1.5 bg-orange-500 text-white rounded-lg active:bg-orange-600 shadow-xs">
           <RotateCcw size={14} />
         </button>
       </div>
 
       <div
         ref={gridRef}
-        className="grid grid-cols-12 gap-0 border-2 border-white bg-gray-900 shadow-xl overflow-hidden rounded-sm touch-none relative"
+        className="grid grid-cols-12 gap-0 border-2 border-white bg-gray-900 shadow-xl overflow-hidden rounded-xs touch-none relative"
       >
         {isSelecting && selectedCells.length > 0 && (
           <svg className="absolute inset-0 pointer-events-none z-10 w-full h-full">

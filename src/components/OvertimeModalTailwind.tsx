@@ -100,7 +100,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 h-screen-dynamic hardware-accelerated">
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 h-screen-dynamic hardware-accelerated">
       <div 
         className="bg-white dark:bg-dark-bg rounded-2xl w-full max-w-md shadow-2xl flex flex-col max-h-full transition-all duration-300"
         style={modalStyle}
@@ -142,7 +142,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Mesai açıklaması (proje, görev, vb.)"
-                className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none resize-none shadow-inner"
+                className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white rounded-2xl focus:ring-2 focus:ring-blue-500 outline-hidden resize-none shadow-inner"
                 maxLength={200}
                 rows={6}
               />
@@ -187,7 +187,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                   <Clock className={`w-5 h-5 ${type === 'overtime' ? 'text-blue-500' : 'text-orange-500'}`} />
                   <span className="text-base text-gray-700 dark:text-gray-200 font-bold">{formattedDate}</span>
                   {type === 'overtime' && (
-                    <div className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[0.625rem] font-black px-2 py-0.5 rounded-lg border border-indigo-200/50 dark:border-indigo-800/50 shadow-sm">
+                    <div className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[0.625rem] font-black px-2 py-0.5 rounded-lg border border-indigo-200/50 dark:border-indigo-800/50 shadow-xs">
                       {(() => {
                         const rate = overtimeRate;
                         const baseRate = hourlyRate;
@@ -197,13 +197,13 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                     </div>
                   )}
                   {holiday && (
-                    <div className={`text-[0.625rem] px-2.5 py-1 rounded-full font-black uppercase tracking-tighter shadow-sm border ${getHolidayColorClass(holiday)} dark:bg-opacity-30`}>
+                    <div className={`text-[0.625rem] px-2.5 py-1 rounded-full font-black uppercase tracking-tighter shadow-xs border ${getHolidayColorClass(holiday)}`}>
                       {holiday.shortName}
                     </div>
                   )}
                 </div>
                 {(currentTotalHours > 0 || isFullDay) && (
-                  <div className={`px-3 py-1.5 rounded-xl border-b-2 shadow-sm ${
+                  <div className={`px-3 py-1.5 rounded-xl border-b-2 shadow-xs ${
                     type === 'overtime' 
                       ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800/40 text-green-700 dark:text-green-300' 
                       : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300'
@@ -230,7 +230,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                       checked={workedHalfDay}
                       onChange={(e) => setWorkedHalfDay(e.target.checked)}
                     />
-                    <div className="w-12 h-6 bg-gray-300 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-amber-500 shadow-inner"></div>
+                    <div className="w-12 h-6 bg-gray-300 dark:bg-gray-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-amber-500 shadow-inner"></div>
                   </label>
                 </div>
               )}
@@ -238,7 +238,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
               {/* Tam Gün İzinli */}
               {type === 'leave' && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between p-3 bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-900/20 dark:to-orange-900/10 rounded-2xl border border-orange-200/50 dark:border-orange-800/30 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+                  <div className="flex items-center justify-between p-3 bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-900/20 dark:to-orange-900/10 rounded-2xl border border-orange-200/50 dark:border-orange-800/30 shadow-xs animate-in fade-in slide-in-from-top-2 duration-300">
                     <div className="flex items-center gap-2">
                       <div className="p-1.5 bg-orange-100 dark:bg-orange-800/40 rounded-lg text-orange-600 dark:text-orange-400">
                         <Sun className="w-4 h-4" />
@@ -255,12 +255,12 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                         checked={isFullDay}
                         onChange={(e) => handleFullDayToggle(e.target.checked)}
                       />
-                      <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500 shadow-inner"></div>
+                      <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500 shadow-inner"></div>
                     </label>
                   </div>
 
                   {!isPaid && (
-                    <div className="flex items-center justify-between p-3 bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-900/20 dark:to-indigo-900/10 rounded-2xl border border-indigo-200/50 dark:border-indigo-800/30 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="flex items-center justify-between p-3 bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-900/20 dark:to-indigo-900/10 rounded-2xl border border-indigo-200/50 dark:border-indigo-800/30 shadow-xs animate-in fade-in slide-in-from-top-2 duration-300">
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 bg-indigo-100 dark:bg-indigo-800/40 rounded-lg text-indigo-600 dark:text-indigo-400">
                           <Minus className="w-4 h-4" />
@@ -277,7 +277,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                           checked={deductFromOvertime}
                           onChange={(e) => setDeductFromOvertime(e.target.checked)}
                         />
-                        <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-500 shadow-inner"></div>
+                        <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-500 shadow-inner"></div>
                       </label>
                     </div>
                   )}
@@ -286,7 +286,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
 
               {/* Yol/Yemek Verilmedi — sadece mesai sekmesinde ve yol/yemek tanımlıysa */}
               {type === 'overtime' && hasAllowanceConfigured && (
-              <div className="flex items-center justify-between p-3 bg-gradient-to-br from-rose-50 to-rose-100/50 dark:from-rose-900/20 dark:to-rose-900/10 rounded-2xl border border-rose-200/50 dark:border-rose-800/30 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center justify-between p-3 bg-gradient-to-br from-rose-50 to-rose-100/50 dark:from-rose-900/20 dark:to-rose-900/10 rounded-2xl border border-rose-200/50 dark:border-rose-800/30 shadow-xs animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 bg-rose-100 dark:bg-rose-800/40 rounded-lg text-rose-600 dark:text-rose-400">
                     <Minus className="w-4 h-4" />
@@ -303,7 +303,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                     checked={noAllowance}
                     onChange={(e) => setNoAllowance(e.target.checked)}
                   />
-                  <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-rose-500 shadow-inner"></div>
+                  <div className="w-10 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-rose-500 shadow-inner"></div>
                 </label>
               </div>
               )}
@@ -372,7 +372,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                           }}
                           onFocus={handleNumericFocus}
                           onBlur={handleNumericBlur(setMonthlyBonus)}
-                          className="w-full pl-6 pr-3 py-2 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-700/50 rounded-xl text-amber-900 dark:text-white font-black text-sm focus:ring-2 focus:ring-amber-500 outline-none text-right shadow-sm"
+                          className="w-full pl-6 pr-3 py-2 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-700/50 rounded-xl text-amber-900 dark:text-white font-black text-sm focus:ring-2 focus:ring-amber-500 outline-hidden text-right shadow-xs"
                           placeholder="0.00"
                         />
                       </div>
@@ -416,7 +416,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                             }}
                             onFocus={handleNumericFocus}
                             onBlur={handleNumericBlur(setDailyMeal)}
-                            className="w-full pl-5 pr-1.5 py-2 bg-white dark:bg-gray-800/80 border border-emerald-200 dark:border-emerald-800/40 rounded-xl text-slate-900 dark:text-white font-black text-xs focus:ring-2 focus:ring-emerald-400 outline-none text-right"
+                            className="w-full pl-5 pr-1.5 py-2 bg-white dark:bg-gray-800/80 border border-emerald-200 dark:border-emerald-800/40 rounded-xl text-slate-900 dark:text-white font-black text-xs focus:ring-2 focus:ring-emerald-400 outline-hidden text-right"
                           />
                         </div>
                         {/* Gidiş */}
@@ -439,7 +439,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                             }}
                             onFocus={handleNumericFocus}
                             onBlur={handleNumericBlur(setDepartureTravel)}
-                            className={`w-full pl-6 pr-1.5 py-2 border rounded-xl font-black text-xs outline-none text-right transition-colors ${
+                            className={`w-full pl-6 pr-1.5 py-2 border rounded-xl font-black text-xs outline-hidden text-right transition-colors ${
                               departureLocked
                                 ? 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                                 : 'bg-white dark:bg-gray-800/80 border-blue-200 dark:border-blue-800/40 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-400'
@@ -461,7 +461,7 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                             }}
                             onFocus={handleNumericFocus}
                             onBlur={handleNumericBlur(setReturnTravel)}
-                            className="w-full pl-6 pr-1.5 py-2 bg-white dark:bg-gray-800/80 border border-purple-200 dark:border-purple-800/40 rounded-xl text-slate-900 dark:text-white font-black text-xs focus:ring-2 focus:ring-purple-400 outline-none text-right"
+                            className="w-full pl-6 pr-1.5 py-2 bg-white dark:bg-gray-800/80 border border-purple-200 dark:border-purple-800/40 rounded-xl text-slate-900 dark:text-white font-black text-xs focus:ring-2 focus:ring-purple-400 outline-hidden text-right"
                           />
                         </div>
                       </div>

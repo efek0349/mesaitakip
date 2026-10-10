@@ -1,6 +1,70 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* ─── Tailwind CSS v4 ─────────────────────────────────────────────────────────
+   v3'teki üç "@tailwind" satırının v4 karşılığı.
+
+   NEDEN "utilities" KATMANSIZ (layer(utilities) YOK)?
+   v4'ün varsayılan "@import 'tailwindcss'" hâli utility'leri bir CSS @layer içine
+   koyar. Katmanlı CSS, katmansız CSS'e (react95'in kendi stilleri, aşağıdaki özel
+   kurallar ve win95-overrides.css) HER ZAMAN yenilir — özgüllük/sıra ne olursa olsun.
+   v3'te utility'ler katmansızdı ve özgüllük + sıra belirliyordu; Win95 temasında
+   react95 bileşenlerine verilen utility sınıfları ve .win95-* kuralları bu davranışa
+   güvenerek yazıldı. Utility'leri katmansız bırakmak v3 kademesini aynen korur.
+   Sadece tema değişkenleri ve preflight katmanlıdır (preflight zaten en düşük
+   öncelikte olmalı). */
+@layer theme, base, components;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" source(none);
+
+/* v3'teki content: ['./index.html', './src/**'] karşılığı. source(none) otomatik
+   taramayı kapatır; yoksa v4 proje kökündeki android/, src-tauri/ gibi klasörleri de
+   (derlenmiş JS paketleri dahil) tarayıp gereksiz sınıf üretebilir. */
+@source "../index.html";
+@source "../src";
+
+/* tailwind.config.js içindeki theme.extend değerlerinin v4 karşılığı. Bu blok
+   eklendikten sonra tailwind.config.js artık yüklenmiyor; silebilirsin. */
+@theme {
+  --color-dark-bg: #282a2e;
+  --animate-spin-slow: spin 3s linear infinite;
+
+  /* "spin" keyframes'i v4'te yalnızca animate-spin kullanılırsa üretilir; spin-slow
+     onu referans aldığı için burada açıkça tanımlıyoruz. */
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/* v3'teki darkMode: 'class' karşılığı — useTheme.ts <html>'e "dark" sınıfı ekler. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─── v3 → v4 görünüm uyumluluğu ─────────────────────────────────────────────
+   v4 üç varsayılanı değiştirdi; v3 görünümünü korumak için geri getiriyoruz
+   (resmi yükseltme kılavuzundaki öneri). */
+@layer base {
+  /* Kenarlık rengi: v4 varsayılanı currentColor; v3'te gray-200 idi. Renk sınıfı
+     verilmeden yazılmış "border" kullanımları (kodda yaygın) bozulmasın. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  /* Butonlar: v4 imleci "default" yapıyor; v3'te "pointer" idi. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Placeholder: v4 currentColor %50; v3'te gray-400 idi. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+}
 
 /* ÖNEMLİ: html/body kendi scrollbar'ını açmasın diye kilitliyoruz.
    Uygulama zaten kendi içinde (App.tsx -> h-screen-dynamic + flex +
@@ -140,12 +204,12 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   height: 6px;
   border-radius: 9999px;
   background: linear-gradient(to right, #3b82f6, #3b82f6) 0 / var(--font-size-slider-fill, 50%) 100% no-repeat,
-    theme('colors.gray.300');
+    var(--color-gray-300);
 }
 
 .dark .font-size-slider::-webkit-slider-runnable-track {
   background: linear-gradient(to right, #3b82f6, #3b82f6) 0 / var(--font-size-slider-fill, 50%) 100% no-repeat,
-    theme('colors.gray.600');
+    var(--color-gray-600);
 }
 
 .font-size-slider::-webkit-slider-thumb {
@@ -162,11 +226,11 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .font-size-slider::-moz-range-track {
   height: 6px;
   border-radius: 9999px;
-  background: theme('colors.gray.300');
+  background: var(--color-gray-300);
 }
 
 .dark .font-size-slider::-moz-range-track {
-  background: theme('colors.gray.600');
+  background: var(--color-gray-600);
 }
 
 .font-size-slider::-moz-range-progress {

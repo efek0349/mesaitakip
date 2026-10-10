@@ -84,7 +84,7 @@ const CalendarDay = React.memo(({
           : 'text-gray-300 dark:text-gray-600 cursor-not-allowed border-transparent'
         }
         ${!showAsToday && isHolidayDate && isInCurrentMonth
-          ? getHolidayColorClass(holiday!) + ' dark:bg-opacity-30'
+          ? getHolidayColorClass(holiday!)
           : !showAsToday && !isHolidayDate && isSaturday && isInCurrentMonth
           ? 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-800/50'
           : !showAsToday && !isHolidayDate && isSunday && isInCurrentMonth
@@ -127,7 +127,7 @@ const CalendarDay = React.memo(({
 
       {/* Tatil etiketi */}
       {holiday && isInCurrentMonth && (
-        <div className={`absolute top-0 left-0 text-[0.625rem] sm:text-xs px-1 rounded-br font-bold shadow-sm ${
+        <div className={`absolute top-0 left-0 text-[0.625rem] sm:text-xs px-1 rounded-br font-bold shadow-xs ${
           isTodayDate 
             ? 'bg-white/90 text-blue-600' 
             : holiday.isHalfDay
@@ -160,7 +160,7 @@ const CalendarDay = React.memo(({
       {/* Mesai/İzin etiketleri */}
       <div className="absolute bottom-0 right-0 flex flex-col items-end pointer-events-none">
         {overtimeEntry && isInCurrentMonth && (
-          <div className={`text-[0.5625rem] leading-tight px-1 rounded-tl font-bold shadow-sm ${
+          <div className={`text-[0.5625rem] leading-tight px-1 rounded-tl font-bold shadow-xs ${
             isTodayDate 
               ? 'bg-white/90 text-blue-600' 
               : isHolidayDate
@@ -175,7 +175,7 @@ const CalendarDay = React.memo(({
           </div>
         )}
         {leaveEntry && isInCurrentMonth && (
-          <div className={`text-[0.5625rem] leading-tight px-1 rounded-tl font-bold shadow-sm ${
+          <div className={`text-[0.5625rem] leading-tight px-1 rounded-tl font-bold shadow-xs ${
             isTodayDate 
               ? 'bg-white/90 text-orange-600' 
               : 'bg-orange-500 text-white'

@@ -38,7 +38,7 @@ const Game2048Tailwind: React.FC = () => {
         </div>
         <button
           onClick={restartGame}
-          className="p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-sm"
+          className="p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-xs"
           title="Yeniden Başlat"
         >
           <RotateCcw size={14} />
@@ -60,7 +60,7 @@ const Game2048Tailwind: React.FC = () => {
       </div>
 
       {hint && (
-        <div className="absolute inset-0 bg-black bg-opacity-25 flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 bg-black/25 flex items-center justify-center pointer-events-none">
           <div className="text-white text-4xl font-bold">
             {hint === 'up' && '↑'}
             {hint === 'down' && '↓'}
@@ -70,11 +70,11 @@ const Game2048Tailwind: React.FC = () => {
         </div>
       )}
       {gameOver && (
-        <div className="absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center rounded-lg">
+        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center rounded-lg">
           <div className="text-white text-4xl font-bold">Oyun Bitti!</div>
           <button
             onClick={restartGame}
-            className="mt-4 p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-sm"
+            className="mt-4 p-1.5 bg-orange-500 text-white rounded-lg transition-colors active:bg-orange-600 shadow-xs"
             title="Yeniden Oyna"
           >
             <RotateCcw size={14} />
