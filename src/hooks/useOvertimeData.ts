@@ -7,6 +7,7 @@ import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
 import { showToast } from '../utils/toastUtils';
 import { parseBackupPayload, filterImportedMonths, countEntries } from '../utils/importValidation';
+import { EMPTY_DATA_NOTICE_DISMISSED_KEY } from '../utils/emptyDataNotice';
 
 import { EventEmitter } from '../utils/EventEmitter';
 
@@ -220,6 +221,7 @@ export const processPendingWidgetEntries = async () => {
 // Aynı anda birden fazla olay gelirse tek bir işlem çalışır; veri henüz yüklenmediyse
 // bir şey yapmaz (ilk yükleme zaten kuyruğu işliyor).
 let pendingSyncInFlight: Promise<void> | null = null;
+
 export const syncPendingWidgetEntries = (): Promise<void> => {
   if (!isDataLoaded) return Promise.resolve();
   if (pendingSyncInFlight) return pendingSyncInFlight;
@@ -570,10 +572,32 @@ export const useOvertimeData = () => {
 
   const clearAllData = React.useCallback(async () => { 
     await clearAllLegacyData(); 
+    // Aylık kayıtlar (mesai-data-YYYY-MM) ve widget kuyruğu DİSKTEN silinir. Eskiden
+    // yalnızca bellekteki veri sıfırlanıyordu: "HER ŞEYİ SİL"den sonra aylık anahtarlar
+    // depolamada kalıyor ve uygulama bir sonraki açılışta onları yükleyip silinen
+    // veriyi GERİ GETİRİYORDU. Bozuk-veri karantina kopyaları da silinir.
+    try {
+      const keys = await storage.keys();
+      const toRemove = keys.filter(key =>
+        key.startsWith('mesai-data-') ||
+        key.startsWith('mesai-corrupt-') ||
+        key === 'quick-widget-pending' ||
+        key === 'mesai-salary-settings-corrupt'
+      );
+      await Promise.allSettled(toRemove.map(key => storage.remove(key)));
+    } catch (error) {
+      console.error('Kayıtlı veriler silinirken hata oluştu:', error);
+    }
     globalData = {}; 
     isDataLoaded = false; 
     await storage.remove('mesai-app-initialized'); 
+    // Silmeden sonra "Kayıtlı veri bulunamadı" ekranı yeniden açılabilsin.
+    await storage.remove(EMPTY_DATA_NOTICE_DISMISSED_KEY);
     dataEmitter.emit(); 
+    // Ana ekran widget'ı eski özeti göstermesin.
+    if (Capacitor.getPlatform() === 'android') {
+      WidgetUpdate.refresh().catch(() => {});
+    }
   }, []);
 
   return { 

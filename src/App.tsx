@@ -1,5 +1,8 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { MonthWarningModalWin95 } from './components/win95/MonthWarningModalWin95';
+import { EmptyDataNoticeWin95 } from './components/win95/EmptyDataNoticeWin95';
+import { EmptyDataNoticeTailwind } from './components/EmptyDataNoticeTailwind';
+import { useEmptyDataNotice } from './hooks/useEmptyDataNotice';
 import { Frame, TitleBar, ProgressBar } from '@react95/core';
 import { Calendar } from './components/Calendar';
 import { MonthlyStats } from './components/MonthlyStats';
@@ -73,6 +76,7 @@ const App: React.FC = () => {
   } = useAutoFitScale({ bounds: calendarFitBounds, heightRatio: 0.56 });
 
   const { isLoaded: dataLoaded, monthlyData, clearMonthData, hasMonthData, getMonthlyEntries } = useOvertimeData();
+  const emptyDataNotice = useEmptyDataNotice(dataLoaded, monthlyData);
   const { isLoaded: salaryLoaded, settings, updateSettings, getSalaryForDate } = useSalarySettings();
   useRatesSync(settings, updateSettings, salaryLoaded);
 
@@ -475,6 +479,11 @@ const App: React.FC = () => {
           onConfirm={() => resolveMonthWarning(true)}
           onCancel={() => resolveMonthWarning(false)}
         />
+      )}
+      {emptyDataNotice.open && (
+        win95Enabled
+          ? <EmptyDataNoticeWin95 onConfirm={emptyDataNotice.dismiss} />
+          : <EmptyDataNoticeTailwind onConfirm={emptyDataNotice.dismiss} />
       )}
       <Toast win95Enabled={win95Enabled} />
     </>
