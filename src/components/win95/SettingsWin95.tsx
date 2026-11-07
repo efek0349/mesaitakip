@@ -4,6 +4,7 @@ import { Modal, TitleBar, Tabs, Tab, Frame, Input, Checkbox, Button, Range } fro
 import { useTheme, FontScale } from '../../hooks/useTheme';
 import { APP_VERSION } from '../../constants';
 import { useSettingsLogic, SettingsTab } from '../../hooks/useSettingsLogic';
+import { sanitizeAmountInput } from '../../utils/advanceUtils';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 import { useReminderPermissions } from '../../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../../utils/dateUtils';
@@ -60,6 +61,12 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
     taxCalcResult,
     applyTaxCalcResultToSalary,
     resetTaxSettingsToDefault,
+    advanceMonthAdvances, advanceMonthDueTotal, advanceCarryDues,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    advanceAmountInput, setAdvanceAmountInput,
+    advanceDateInput, setAdvanceDateInput,
+    advanceMonthRange,
+    handleAddAdvance, handleRemoveAdvance,
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
@@ -414,6 +421,100 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                       <span style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', fontSize: '0.5625rem', fontWeight: 700, color: '#5a5a5a', pointerEvents: 'none' }}>₺</span>
                     </div>
                   </div>
+                </div>
+              </Frame>
+
+              {/* AVANS — ana ekrandaki Net Kazanç'tan düşülür; değişiklikler Kaydet ile kalıcı olur */}
+              <Frame boxShadow="in" style={{ padding: 6 }}>
+                <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>
+                  AVANS ({currentDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })})
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', marginBottom: 4 }}>
+                  <span>Bu ay maaştan kesilecek</span>
+                  <b>₺{advanceMonthDueTotal.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</b>
+                </div>
+
+                {advanceMonthAdvances.map((a) => (
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.6875rem', borderTop: '1px dashed #868a8e', paddingTop: 2, marginTop: 2 }}>
+                    <span>{new Date(a.date + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <b>₺{a.amount.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{a.installments ? ` · ${a.installments} taksit` : ''}</b>
+                      <Button onClick={() => handleRemoveAdvance(a.id)} style={{ color: '#1a1a1a' }}>Sil</Button>
+                    </span>
+                  </div>
+                ))}
+
+                {/* Önceki aylarda alınmış taksitli avansların bu aya düşen taksitleri (salt okunur) */}
+                {advanceCarryDues.length > 0 && (
+                  <div style={{ marginTop: 6 }}>
+                    <div style={{ fontSize: '0.5625rem', fontWeight: 700 }}>Önceki avanslardan bu ay düşen taksitler</div>
+                    {advanceCarryDues.map((d) => (
+                      <div key={d.advance.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', borderTop: '1px dashed #868a8e', paddingTop: 2, marginTop: 2 }}>
+                        <span>
+                          {new Date(d.originMonthKey + '-01T00:00:00').toLocaleDateString('tr-TR', { month: 'long' })} avansı · {d.installmentIndex}/{d.installmentCount}. taksit
+                        </span>
+                        <b>₺{d.amountDue.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</b>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ marginTop: 6 }}>
+                  <div style={{ fontSize: '0.5625rem', marginBottom: 2 }}>Tarih</div>
+                  {/* index.css native takvim ikonunu kutunun tamamına gerer: "relative" kapsayıcı ŞART. */}
+                  <div style={{ position: 'relative' }}>
+                    <Input
+                      type="date"
+                      value={advanceDateInput}
+                      min={advanceMonthRange.min}
+                      max={advanceMonthRange.max}
+                      onChange={(e) => setAdvanceDateInput(e.target.value)}
+                      style={{ width: '100%', paddingRight: 18 }}
+                    />
+                    <Calendar size={11} style={{ position: 'absolute', right: 5, top: '50%', transform: 'translateY(-50%)', color: '#5a5a5a', pointerEvents: 'none' }} />
+                  </div>
+                </div>
+                {/* Tutar ve Taksit TEK SATIRDA. Taksit boş = taksitsiz (varsayılan); 2–48 serbest girilir. */}
+                <div style={{ display: 'flex', gap: 4, marginTop: 6, alignItems: 'flex-end' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '0.5625rem', marginBottom: 2 }}>Tutar (₺)</div>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      value={advanceAmountInput}
+                      onChange={(e) => setAdvanceAmountInput(sanitizeAmountInput(e.target.value))}
+                      onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                      style={{ width: '100%' }}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div style={{ width: 76, flexShrink: 0 }}>
+                    <div style={{ fontSize: '0.5625rem', marginBottom: 2 }}>Taksit (2–48)</div>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={2}
+                      value={advanceInstallmentsInput}
+                      onChange={(e) => setAdvanceInstallmentsInput(e.target.value)}
+                      onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                      aria-label="Taksit sayısı (2–48, boş bırakırsan taksitsiz)"
+                      style={{ width: '100%', textAlign: 'center' }}
+                      placeholder="Yok"
+                    />
+                  </div>
+                </div>
+                {advanceInstallmentPreview && (
+                  <div style={{ fontSize: '0.5625rem', fontWeight: 700, marginTop: 2 }}>
+                    {advanceInstallmentPreview.count} taksit · ayda ₺{advanceInstallmentPreview.first.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    {advanceInstallmentPreview.last !== advanceInstallmentPreview.first &&
+                      ` (son ₺${advanceInstallmentPreview.last.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })})`}
+                  </div>
+                )}
+                <div style={{ marginTop: 6 }}>
+                  <Button onClick={handleAddAdvance} style={{ width: '100%', color: '#1a1a1a' }}>Avans Ekle</Button>
+                </div>
+                <div style={{ fontSize: '0.5rem', marginTop: 4 }}>
+                  ℹ Ana ekrandaki Net Kazanç'tan "Avans" olarak düşülür. Taksit sayısını 2–48 arası yazabilirsin (boş = taksitsiz): tutar her ay eşit parça kesilir; taksitli avansı silmek tüm taksitlerini kaldırır. Mesai ekleme ekranından da eklenebilir. Değişiklikler Kaydet ile kalıcı olur.
                 </div>
               </Frame>
 

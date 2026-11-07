@@ -3,6 +3,7 @@ import { useOvertimeData } from './useOvertimeData';
 import { useSalarySettings } from './useSalarySettings';
 import { useHolidays } from './useHolidays';
 import { useFolderBackup } from './useFolderBackup';
+import { useNow } from './useNow';
 import { useCustomHolidays } from './useCustomHolidays';
 import { useDiniHolidays } from './useDiniHolidays';
 import { useResmiHolidays } from './useResmiHolidays';
@@ -78,7 +79,10 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    // setState'ler effect gövdesinde senkron çağrılmasın diye microtask'a
+    // ertelenir (react-hooks/set-state-in-effect).
+    queueMicrotask(() => {
       const existingUser = googleDriveService.getUser();
       if (existingUser) {
         setGoogleUser(existingUser);
@@ -103,7 +107,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
           .catch(() => setGoogleUser(null))
           .finally(() => setLoading(false));
       }
-    }
+    });
   }, [isOpen, refreshBackupList]);
 
   useEffect(() => {
@@ -452,6 +456,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
   // gösterilmiyordu, bu yüzden klasör izni sessizce geçersiz olsa/silinse bile
   // fark edilemiyordu. Beklenen periyodun 2 katından fazla gecikme varsa
   // "overdue: true" döner; UI bunu turuncu bir uyarıyla gösterebilir.
+  const now = useNow();
   const lastBackupInfo = useMemo(() => {
     const dayLimit = settings.autoBackupPeriod === 'daily' ? 1
       : settings.autoBackupPeriod === 'monthly' ? 30
@@ -466,12 +471,12 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
       return { label: 'Henüz yedek alınmadı', overdue: !!settings.autoBackupEnabled };
     }
 
-    const diffDays = Math.floor((Date.now() - lastTime) / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor((now - lastTime) / (1000 * 60 * 60 * 24));
     const label = diffDays <= 0 ? 'Bugün' : diffDays === 1 ? 'Dün' : `${diffDays} gün önce`;
     const overdue = !!settings.autoBackupEnabled && diffDays > dayLimit * 2;
 
     return { label, overdue };
-  }, [settings.lastBackupDate, settings.autoBackupPeriod, settings.autoBackupEnabled]);
+  }, [now, settings.lastBackupDate, settings.autoBackupPeriod, settings.autoBackupEnabled]);
 
   return {
     isWeb, today,

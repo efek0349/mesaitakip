@@ -2,6 +2,8 @@ import React, { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { SalarySettings, MonthlySalary } from '../types/overtime';
 import { getMonthKey, isSaturdayWorkday, getDateKey, getShiftSettingsForDatePure } from '../utils/dateUtils';
+import { sanitizeAdvanceHistory } from '../utils/advanceUtils';
+import { applyAttachmentChange, getAttachmentForMonth, sanitizeAttachmentHistory } from '../utils/attachmentUtils';
 import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
 import { syncSalaryReminder } from '../utils/salaryReminder';
@@ -34,6 +36,8 @@ const defaultSettings: SalarySettings = {
   shiftStartDate: '',  // Kullanıcı vardiyayı aktif edince seçer; boş kalırsa bugün kullanılır
   shiftInitialType: 'day',
   salaryHistory: {},
+  attachmentHistory: {},
+  advanceHistory: {},
   autoBackupEnabled: false,
   autoBackupPeriod: 'weekly',
   lastBackupDate: '',
@@ -140,7 +144,10 @@ const loadGlobalSettings = async () => {
           ...defaultSettings, 
           ...parsedSettings,
           salaryHistory: parsedSettings.salaryHistory || {},
-          allowanceHistory
+          attachmentHistory: sanitizeAttachmentHistory(parsedSettings.attachmentHistory),
+          allowanceHistory,
+          // Avans geçmişi: bozuk/eksik kayıtlar ayıklanır (bkz. utils/advanceUtils.ts)
+          advanceHistory: sanitizeAdvanceHistory(parsedSettings.advanceHistory)
         };
         
         if (globalSettings.dailyWorkingHours === undefined) {
@@ -368,6 +375,23 @@ export const useSalarySettings = () => {
       nextSettings.shiftHistory = newHistory;
     }
 
+    // MAAŞ HACZİ: yalnızca Settings ekranından (monthKey + skipAllowanceHistory) düzenlenir ve
+    // sadece o ay ve sonrası için geçerli olur; geçmiş aylar eski değerleriyle kalır.
+    if (monthKey && skipAllowanceHistory) {
+      nextSettings.attachmentHistory = applyAttachmentChange(
+        currentSettings, monthKey, !!nextSettings.hasSalaryAttachment, nextSettings.salaryAttachmentRate
+      );
+    } else {
+      // Diğer kayıt yolları (mesai modalı, yedek ayarları vb.) haciz geçmişine dokunmaz.
+      nextSettings.attachmentHistory = currentSettings.attachmentHistory;
+    }
+    // Genel alanlar, GERÇEK bugünün ayındaki geçerli değeri yansıtır (widget/native taraf bunları okur).
+    if (nextSettings.attachmentHistory && Object.keys(nextSettings.attachmentHistory).length > 0) {
+      const nowEffective = getAttachmentForMonth(nextSettings, getMonthKey(new Date()));
+      nextSettings.hasSalaryAttachment = nowEffective.enabled;
+      nextSettings.salaryAttachmentRate = nowEffective.rate;
+    }
+
     if (monthKey) {
       const nextHistory = { ...(currentSettings.salaryHistory || {}) };
       
@@ -391,7 +415,13 @@ export const useSalarySettings = () => {
     globalSettings = { 
       ...settings, 
       ...newSettings, 
-      salaryHistory: { ...(settings.salaryHistory || {}), ...(newSettings.salaryHistory || {}) } 
+      salaryHistory: { ...(settings.salaryHistory || {}), ...(newSettings.salaryHistory || {}) },
+      // Haciz geçmişi yedekten aynen alınır (genel haciz alanlarıyla tutarlı kalsın); eski yedeklerde yoksa boş.
+      attachmentHistory: sanitizeAttachmentHistory(newSettings.attachmentHistory),
+      // Yedekte avans bilgisi varsa (ve geçerliyse) onu al; eski yedeklerde yoksa mevcut avanslar korunur.
+      advanceHistory: newSettings.advanceHistory !== undefined
+        ? sanitizeAdvanceHistory(newSettings.advanceHistory)
+        : settings.advanceHistory
     };
     saveGlobalSettings();
   }, [settings]);

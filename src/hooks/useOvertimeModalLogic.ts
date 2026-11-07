@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useOvertimeData } from './useOvertimeData';
+import { useDepsChanged } from './useDepsChanged';
 import { useSalarySettings } from './useSalarySettings';
 import { useHolidays } from './useHolidays';
 import { formatTurkishDate, calculateEffectiveHours, getShiftType, getDateKey, getMonthKey, calculateWeeklyHoursForSunday } from '../utils/dateUtils';
+import { getMonthAdvances, getAdvanceDuesForMonth, sumAdvances, sumAdvanceDues, splitIntoInstallments, parseAdvanceAmount, addAdvanceToHistory, removeAdvanceFromHistory, createAdvanceId, sanitizeInstallmentsInput, parseInstallmentsInput, canSplitIntoInstallments } from '../utils/advanceUtils';
+import { showToast } from '../utils/toastUtils';
 
 /**
  * useOvertimeModalLogic — OvertimeModal.tsx'in TÜM state/handler mantığı.
@@ -30,6 +33,14 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
   const [dailyMeal, setDailyMeal] = useState<string | number>(0);
   const [departureTravel, setDepartureTravel] = useState<string | number>(0);
   const [returnTravel, setReturnTravel] = useState<string | number>(0);
+  // AVANS (ayrı bir alt bölüm: mesai kaydından bağımsız, kendi "Ekle" düğmesiyle anında yazılır)
+  // Tutar kutusu BOŞ başlar ("0" göstermez): ipucu "Tutar" görünür, yazılan rakam doğrudan girilir.
+  const [advanceAmount, setAdvanceAmount] = useState('');
+  const [showAdvanceSection, setShowAdvanceSection] = useState(false);
+  // Taksit sayısı kutusu (metin). BOŞ = taksitsiz (VARSAYILAN). Kullanıcı tutar gibi serbestçe 2–48 girer.
+  const [advanceInstallmentsInput, setAdvanceInstallmentsInputRaw] = useState('');
+  const setAdvanceInstallmentsInput = useCallback((v: string) => setAdvanceInstallmentsInputRaw(sanitizeInstallmentsInput(v)), []);
+  const advanceInstallments = parseInstallmentsInput(advanceInstallmentsInput); // number | null (taksitsiz)
   const [departureLocked, setDepartureLocked] = useState(false);
   const noteInputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -78,13 +89,86 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
     return calculateWeeklyHoursForSunday(selectedDate, monthlyData, settings.isSaturdayWork, settings.dailyWorkingHours);
   }, [selectedDate, monthlyData, settings.isSaturdayWork, settings.dailyWorkingHours]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setType('overtime');
-    }
-  }, [isOpen]);
+  const openChanged = useDepsChanged([isOpen]);
+  if (openChanged && isOpen) {
+    setType('overtime');
+  }
 
-  useEffect(() => {
+  // Pencere her açıldığında / gün değiştiğinde avans girişi sıfırlanır ve kapalı başlar.
+  const selectedTime = selectedDate ? selectedDate.getTime() : 0;
+  const advanceResetNeeded = useDepsChanged([isOpen, selectedTime]);
+  if (advanceResetNeeded && isOpen) {
+    setAdvanceAmount('');
+    setShowAdvanceSection(false);
+    setAdvanceInstallmentsInputRaw('');
+  }
+
+  // Seçili güne ve aya ait avanslar (ayarlardaki advanceHistory'den okunur)
+  const advanceDateKey = selectedDate ? getDateKey(selectedDate) : '';
+  const advanceMonthKey = selectedDate ? getMonthKey(selectedDate) : '';
+  const monthAdvances = React.useMemo(
+    () => getMonthAdvances(settings.advanceHistory, advanceMonthKey),
+    [settings.advanceHistory, advanceMonthKey]
+  );
+  const dayAdvances = React.useMemo(
+    () => monthAdvances.filter(a => a.date === advanceDateKey),
+    [monthAdvances, advanceDateKey]
+  );
+  const dayAdvanceTotal = sumAdvances(dayAdvances);
+  // Bu ay MAAŞTAN DÜŞECEK toplam (bu ayın tek seferlik avansları + önceki aylardan gelen taksitler)
+  const monthAdvanceDueTotal = React.useMemo(
+    () => sumAdvanceDues(getAdvanceDuesForMonth(settings.advanceHistory, advanceMonthKey)),
+    [settings.advanceHistory, advanceMonthKey]
+  );
+  // Seçili taksit ve girilen tutara göre kısa önizleme: "6 taksit · ayda ₺166,67"
+  const advanceInstallmentPreview = React.useMemo(() => {
+    const amount = parseAdvanceAmount(advanceAmount);
+    if (!advanceInstallments || !(amount > 0)) return null;
+    if (!canSplitIntoInstallments(amount, advanceInstallments)) return null;
+    const parts = splitIntoInstallments(amount, advanceInstallments);
+    return { count: advanceInstallments, first: parts[0], last: parts[parts.length - 1] };
+  }, [advanceAmount, advanceInstallments]);
+
+  const handleAddAdvance = useCallback(() => {
+    if (!selectedDate) return;
+    const amount = parseAdvanceAmount(advanceAmount);
+    if (!(amount > 0)) {
+      showToast('Geçerli bir avans tutarı gir.', 'error');
+      return;
+    }
+    if (advanceInstallments && !canSplitIntoInstallments(amount, advanceInstallments)) {
+      showToast('Taksit tutarı en az ₺0,01 olmalı: taksit sayısını azalt veya tutarı artır.', 'error');
+      return;
+    }
+    const dateKey = getDateKey(selectedDate);
+    let added = false;
+    // Fonksiyonel güncelleme: her zaman EN GÜNCEL ayarlar üzerinden çalışır.
+    updateSettings(prev => {
+      const next = addAdvanceToHistory(prev.advanceHistory, { id: createAdvanceId(), date: dateKey, amount, installments: advanceInstallments ?? undefined });
+      if (!next) return prev;
+      added = true;
+      return { ...prev, advanceHistory: next };
+    });
+    if (added) {
+      setAdvanceAmount('');
+      setAdvanceInstallmentsInputRaw(''); // her yeni avans taksitsiz (boş) başlar
+      const tl = amount.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+      showToast(advanceInstallments ? `₺${tl} avans ${advanceInstallments} taksitle eklendi.` : `₺${tl} avans eklendi.`, 'success');
+    } else {
+      showToast('Avans eklenemedi.', 'error');
+    }
+  }, [selectedDate, advanceAmount, advanceInstallments, updateSettings]);
+
+  const handleRemoveAdvance = useCallback((id: string) => {
+    if (!advanceMonthKey) return;
+    updateSettings(prev => ({
+      ...prev,
+      advanceHistory: removeAdvanceFromHistory(prev.advanceHistory, advanceMonthKey, id),
+    }));
+  }, [advanceMonthKey, updateSettings]);
+
+  const allowanceSyncNeeded = useDepsChanged([monthSalary, isOpen, selectedDate, settings]);
+  if (allowanceSyncNeeded) {
     if (monthSalary) {
       setMonthlyBonus(monthSalary.bonus);
     }
@@ -122,9 +206,10 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
       const isToday = dateStr === todayStr;
       setDepartureLocked(isToday && !!history[dateStr]);
     }
-  }, [monthSalary, isOpen, selectedDate, settings]);
+  }
 
-  useEffect(() => {
+  const entrySyncNeeded = useDepsChanged([isOpen, type, existingEntryForCurrentType]);
+  if (entrySyncNeeded) {
     if (isOpen) {
       if (existingEntryForCurrentType) {
         setTime({
@@ -150,7 +235,7 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
         setNoAllowance(false);
       }
     }
-  }, [isOpen, type, existingEntryForCurrentType]);
+  }
 
   // Not açılınca klavye için bekle, sonra textarea'ya odaklan
   useEffect(() => {
@@ -336,6 +421,12 @@ export function useOvertimeModalLogic(isOpen: boolean, selectedDate: Date | null
     returnTravel, setReturnTravel,
     departureLocked, setDepartureLocked,
     noteInputRef,
+    // avans
+    advanceAmount, setAdvanceAmount,
+    showAdvanceSection, setShowAdvanceSection,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    dayAdvances, dayAdvanceTotal, monthAdvanceDueTotal,
+    handleAddAdvance, handleRemoveAdvance,
     // handler'lar
     handleNumericFocus,
     handleNumericBlur,

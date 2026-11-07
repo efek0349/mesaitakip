@@ -85,7 +85,9 @@ export const useBilgi = (): UseBilgiReturn => {
   }, []);
 
   useEffect(() => {
-    fetchBilgi();
+    // İlk yükleme: setState'ler effect gövdesinde senkron çağrılmasın diye
+    // microtask'a ertelenir (react-hooks/set-state-in-effect).
+    queueMicrotask(() => { void fetchBilgi(); });
   }, [fetchBilgi]);
 
   return {

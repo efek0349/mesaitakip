@@ -1,3 +1,4 @@
+
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -10,12 +11,11 @@ export default [
     ignores: ['dist', 'android/**', 'ios/**', 'src-tauri/**'],
   },
 
-  // JS kuralları
   js.configs.recommended,
 
-  // Worker.js için özel kurallar
+  // Service Worker
   {
-    files: ['worker.js'],
+    files: ['worker.js', 'public/sw.js'],
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -24,7 +24,7 @@ export default [
     },
   },
 
-  // TypeScript tavsiye edilen kurallar
+  // TypeScript ve React
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
@@ -41,6 +41,9 @@ export default [
       'react-refresh': reactRefresh,
     },
     rules: {
+      // TypeScript tiplerini ESLint'in no-undef kuralı denetleyemez.
+      'no-undef': 'off',
+
       '@typescript-eslint/no-unused-vars': 'off',
       'no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
@@ -56,4 +59,3 @@ export default [
     },
   },
 ];
-

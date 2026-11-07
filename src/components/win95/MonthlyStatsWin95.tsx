@@ -3,6 +3,7 @@ import { Frame, Button } from '@react95/core';
 import { formatHours, TURKISH_MONTHS, getTurkishDayName } from '../../utils/dateUtils';
 import { YEARLY_LIMIT_HOURS } from '../../constants';
 import { useMonthlyStatsLogic } from '../../hooks/useMonthlyStatsLogic';
+import { formatShortDate } from '../../utils/advanceUtils';
 
 interface MonthlyStatsWin95Props {
   currentDate: Date;
@@ -31,6 +32,7 @@ export const MonthlyStatsWin95: React.FC<MonthlyStatsWin95Props> = ({ currentDat
     currentTesRate, tesDeduction,
     netOvertimePayment, netOvertimeHours,
     attachmentRate, attachmentDeduction, finalEarnings,
+    advanceTotal, advanceCount, advanceDueLines,
     settings,
     showLimitInfo, setShowLimitInfo,
     showSeveranceDetails, setShowSeveranceDetails,
@@ -47,6 +49,8 @@ export const MonthlyStatsWin95: React.FC<MonthlyStatsWin95Props> = ({ currentDat
   }
 
   const fmt = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  // Avans tutarları kuruşlu olabilir (taksit bölünmesi); satır toplamı başlıktaki toplamla tutsun diye 2 haneye kadar gösterilir.
+  const fmt2 = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   return (
     // Kendi pencere çerçevesi YOK — App.tsx'teki tek "Mesai Takip" ana
@@ -130,6 +134,27 @@ export const MonthlyStatsWin95: React.FC<MonthlyStatsWin95Props> = ({ currentDat
               <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #868a8e', paddingTop: 2 }}>
                 <span>HACİZ (%{attachmentRate})</span>
                 <span style={{ fontWeight: 700 }}>-₺{fmt(attachmentDeduction)}</span>
+              </div>
+            )}
+            {/* AVANS — kartın HER ZAMAN en alt bloğu (haciz vb. ne olursa olsun). Üstte toplam, altında her avans
+                ayrı satır: tarih · tutar [kaçıncı/toplam taksit]. Taksitliler önce, taksitsizler sonra. */}
+            {advanceTotal > 0 && (
+              <div style={{ borderTop: '1px dashed #868a8e', paddingTop: 2 }} data-testid="avans-blogu">
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>AVANS{advanceCount > 1 ? ` (${advanceCount})` : ''}</span>
+                  <span style={{ fontWeight: 700 }}>-₺{fmt2(advanceTotal)}</span>
+                </div>
+                <div style={{ paddingLeft: 12, marginTop: 2, fontSize: '0.5625rem' }}>
+                  {advanceDueLines.map((line) => (
+                    <div key={line.id} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{formatShortDate(line.date)}</span>
+                      <span>
+                        -₺{fmt2(line.amountDue)}
+                        {line.installmentCount > 1 ? ` [${line.installmentIndex}/${line.installmentCount}]` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

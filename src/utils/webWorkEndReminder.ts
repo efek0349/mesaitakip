@@ -94,7 +94,6 @@ async function fireNotification(title: string, body: string): Promise<void> {
     // Service worker yoksa/hazır değilse aşağıdaki doğrudan Notification'a düş
   }
   try {
-    // eslint-disable-next-line no-new
     new Notification(title, { body, tag: NOTIFICATION_TAG });
   } catch {
     // Bildirim gösterilemedi (izin geri alınmış olabilir) — sessizce geç

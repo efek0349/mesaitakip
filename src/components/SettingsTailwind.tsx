@@ -1,11 +1,12 @@
 import React from 'react';
-import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle } from 'lucide-react';
+import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle, Wallet } from 'lucide-react';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { FontSizeSwitcher } from './FontSizeSwitcher';
 import { APP_VERSION } from '../constants';
 import { TabButton } from './TabButton';
 import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { useSettingsLogic } from '../hooks/useSettingsLogic';
+import { sanitizeAmountInput } from '../utils/advanceUtils';
 import { useReminderPermissions } from '../hooks/useReminderPermissions';
 import { addHoursToTime, calculateDailyGrossHours } from '../utils/dateUtils';
 import { requestWebNotificationPermission, getWebNotificationPermission } from '../utils/webWorkEndReminder';
@@ -38,6 +39,12 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
     taxCalcResult,
     applyTaxCalcResultToSalary,
     resetTaxSettingsToDefault,
+    advanceMonthAdvances, advanceMonthDueTotal, advanceCarryDues,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    advanceAmountInput, setAdvanceAmountInput,
+    advanceDateInput, setAdvanceDateInput,
+    advanceMonthRange,
+    handleAddAdvance, handleRemoveAdvance,
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
@@ -452,6 +459,136 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       </div>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <section className="space-y-1.5 pt-1">
+                <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1 flex items-center gap-1.5">
+                  <Wallet size={11} className="text-rose-400" />
+                  Avans · {currentDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}
+                </h3>
+                <div className="bg-rose-50/50 dark:bg-rose-900/10 rounded-2xl border border-rose-100 dark:border-rose-800/30 p-3 space-y-3 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[0.5625rem] font-black text-rose-500 uppercase">Bu ay maaştan kesilecek</span>
+                    <span className="text-sm font-black text-rose-600 dark:text-rose-300">
+                      ₺{advanceMonthDueTotal.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+
+                  {advanceMonthAdvances.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {advanceMonthAdvances.map((a) => (
+                        <li key={a.id} className="flex items-center justify-between bg-white dark:bg-gray-800 border border-rose-100 dark:border-rose-800/30 rounded-xl px-3 py-2">
+                          <span className="text-[0.6875rem] font-bold text-gray-500 dark:text-gray-400">
+                            {new Date(a.date + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}
+                          </span>
+                          <span className="flex items-center gap-2">
+                            <span className="text-xs font-black text-rose-600 dark:text-rose-300">
+                              ₺{a.amount.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                              {a.installments && <span className="ml-1 text-[0.5625rem] font-bold text-rose-400">· {a.installments} taksit</span>}
+                            </span>
+                            <button
+                              onClick={() => handleRemoveAdvance(a.id)}
+                              aria-label="Avansı sil"
+                              className="p-1 rounded-full text-rose-400 active:bg-rose-100 dark:active:bg-rose-900/40"
+                            >
+                              <X size={14} />
+                            </button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Önceki aylarda alınmış taksitli avansların bu aya düşen taksitleri (salt okunur) */}
+                  {advanceCarryDues.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[0.5625rem] font-black text-rose-500/80 uppercase tracking-wider">Önceki avanslardan bu ay düşen taksitler</p>
+                      <ul className="space-y-1.5">
+                        {advanceCarryDues.map((d) => (
+                          <li key={d.advance.id} className="flex items-center justify-between bg-white/60 dark:bg-gray-800/60 border border-dashed border-rose-200 dark:border-rose-800/30 rounded-xl px-3 py-2">
+                            <span className="text-[0.6875rem] font-bold text-gray-500 dark:text-gray-400">
+                              {new Date(d.originMonthKey + '-01T00:00:00').toLocaleDateString('tr-TR', { month: 'long' })} avansı · {d.installmentIndex}/{d.installmentCount}. taksit
+                            </span>
+                            <span className="text-xs font-black text-rose-600 dark:text-rose-300">
+                              ₺{d.amountDue.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <div className="space-y-1">
+                      <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Tarih</label>
+                      {/* ÖNEMLİ: index.css native takvim ikonunu kutunun tamamına geren (absolute, %100) bir
+                          kural içeriyor; bu yüzden tarih kutusu MUTLAKA "relative" bir kapsayıcıda olmalı.
+                          Aksi hâlde görünmez ikon tüm pencereyi kaplayıp her dokunuşta takvimi açar. */}
+                      <div className="relative">
+                        <input
+                          type="date"
+                          value={advanceDateInput}
+                          min={advanceMonthRange.min}
+                          max={advanceMonthRange.max}
+                          onChange={(e) => setAdvanceDateInput(e.target.value)}
+                          className="w-full p-2.5 pr-8 bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-700/50 rounded-xl text-gray-900 dark:text-white font-bold text-xs outline-hidden focus:ring-2 focus:ring-rose-400"
+                        />
+                        <Calendar size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-rose-400 pointer-events-none" />
+                      </div>
+                    </div>
+
+                    {/* Tutar ve Taksit TEK SATIRDA. Taksit boş = taksitsiz (varsayılan); 2–48 serbest girilir. */}
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Tutar</label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={advanceAmountInput}
+                            onChange={(e) => setAdvanceAmountInput(sanitizeAmountInput(e.target.value))}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                            placeholder="0"
+                            className="w-full p-2.5 pr-7 bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-700/50 rounded-xl text-gray-900 dark:text-white font-black text-sm outline-hidden focus:ring-2 focus:ring-rose-400 text-right"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold pointer-events-none">₺</span>
+                        </div>
+                      </div>
+                      <div className="w-24 shrink-0 space-y-1">
+                        <label className="text-[0.5625rem] font-black text-gray-400 uppercase ml-1">Taksit (2–48)</label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={advanceInstallmentsInput}
+                          onChange={(e) => setAdvanceInstallmentsInput(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                          placeholder="Yok"
+                          aria-label="Taksit sayısı (2–48, boş bırakırsan taksitsiz)"
+                          className="w-full p-2.5 bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-700/50 rounded-xl text-gray-900 dark:text-white font-black text-sm outline-hidden focus:ring-2 focus:ring-rose-400 text-center"
+                        />
+                      </div>
+                    </div>
+                    {advanceInstallmentPreview && (
+                      <p className="text-[0.625rem] font-bold text-rose-600 dark:text-rose-300">
+                        {advanceInstallmentPreview.count} taksit · ayda ₺{advanceInstallmentPreview.first.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                        {advanceInstallmentPreview.last !== advanceInstallmentPreview.first &&
+                          ` (son ₺${advanceInstallmentPreview.last.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })})`}
+                      </p>
+                    )}
+
+                    <button
+                      onClick={handleAddAdvance}
+                      className="w-full py-2.5 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-wider active:scale-95 transition-all shadow-xs"
+                    >
+                      Avans Ekle
+                    </button>
+                  </div>
+
+                  <p className="text-[0.625rem] text-rose-600/80 dark:text-rose-400/80 leading-snug">
+                    Avanslar ana ekrandaki <span className="font-black">Net Kazanç</span> kartında "Avans" olarak düşülür. Taksit sayısını 2–48 arası yazabilirsin (boş bırakırsan taksitsiz): tutar her ay eşit parça maaştan kesilir; taksitli avansı silmek tüm taksitlerini kaldırır. Mesai ekleme ekranından da eklenebilir. Buradaki değişiklikler <span className="font-black">Kaydet</span> ile kalıcı olur.
+</p>
                 </div>
               </section>
 

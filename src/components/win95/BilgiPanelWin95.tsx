@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Frame, Button, TitleBar } from '@react95/core';
 import { useBilgi } from '../../hooks/useBilgi';
+import { useNow } from '../../hooks/useNow';
 
 /**
  * renderMarkdownWin95 — BilgiPanel.tsx'teki renderMarkdown'ın Win95 karşılığı.
@@ -116,9 +117,10 @@ export const BilgiPanelWin95: React.FC = () => {
     return renderMarkdownWin95(content);
   }, [content]);
 
+  const now = useNow();
   const timeAgo = lastUpdated
     ? (() => {
-        const diff = Date.now() - lastUpdated.getTime();
+        const diff = now - lastUpdated.getTime();
         const mins = Math.floor(diff / 60000);
         const hours = Math.floor(diff / 3600000);
         if (mins < 1) return 'Az önce';

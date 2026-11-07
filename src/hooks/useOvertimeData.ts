@@ -122,7 +122,7 @@ let lastPendingErrorToastAt = 0;
 
 export const processPendingWidgetEntries = async () => {
   let pending: any;
-  let snapshotRaw = '';
+  let snapshotRaw: string;
 
   // 1. AŞAMA: Kuyruğu oku ve ayrıştır. Bu aşamada hata olursa (JSON gerçekten
   // bozuksa) kurtarma imkanı yoktur, güvenle silinir — aksi halde her açılışta

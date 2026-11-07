@@ -20,7 +20,9 @@ export const useEmptyDataNotice = (isLoaded: boolean, monthlyData: MonthlyData) 
   const [open, setOpen] = useState(false);
   const evaluated = useRef(false);
   const dataRef = useRef(monthlyData);
-  dataRef.current = monthlyData;
+  useEffect(() => {
+    dataRef.current = monthlyData;
+  }, [monthlyData]);
 
   useEffect(() => {
     if (!isLoaded || evaluated.current) return;

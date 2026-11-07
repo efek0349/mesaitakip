@@ -1,8 +1,11 @@
 import React from 'react';
-import { X, Plus, Minus, Clock, Edit3, Info, Sun, Moon, ChevronLeft, CreditCard, ArrowUpRight, ArrowDownLeft, Lock, Unlock } from 'lucide-react';
+import { X, Plus, Minus, Clock, Edit3, Info, Sun, Moon, ChevronLeft, CreditCard, ArrowUpRight, ArrowDownLeft, Lock, Unlock, Wallet } from 'lucide-react';
 import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { getHolidayColorClass } from '../utils/holidayUtils';
 import { useOvertimeModalLogic } from '../hooks/useOvertimeModalLogic';
+import { sanitizeAmountInput } from '../utils/advanceUtils';
+
+const fmtMoney = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 interface OvertimeModalTailwindProps {
   isOpen: boolean;
@@ -32,6 +35,11 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
     departureTravel, setDepartureTravel,
     returnTravel, setReturnTravel,
     departureLocked, setDepartureLocked,
+    advanceAmount, setAdvanceAmount,
+    showAdvanceSection, setShowAdvanceSection,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    dayAdvances, dayAdvanceTotal, monthAdvanceDueTotal,
+    handleAddAdvance, handleRemoveAdvance,
     noteInputRef,
     handleNumericFocus, handleNumericBlur,
     handleSave, handleDelete, adjustHours, adjustMinutes, handleFullDayToggle,
@@ -476,6 +484,103 @@ export const OvertimeModalTailwind: React.FC<OvertimeModalTailwindProps> = React
                   )}
                 </div>
               )}
+
+              {/* Avans — minimal ve DAR: tek ince satır + aç/kapa anahtarı. Anahtar AÇILINCA tek satırda
+                  [Tutar] [Taksit] [Ekle] çıkar. Taksit kutusu boş = taksitsiz (varsayılan); 2–48 serbest girilir. */}
+              <div className="pt-1.5 px-1">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[0.6875rem] font-bold text-gray-500 dark:text-gray-400">
+                    <Wallet className="w-3 h-3" />
+                    Avans
+                    {dayAdvanceTotal > 0 && (
+                      <span className="text-[0.5625rem] font-black text-rose-500">₺{fmtMoney(dayAdvanceTotal)}</span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showAdvanceSection}
+                    aria-label="Avans bölümünü aç veya kapat"
+                    onClick={() => setShowAdvanceSection(!showAdvanceSection)}
+                    className={`relative w-8 h-[18px] rounded-full transition-colors active:scale-95 before:absolute before:-inset-2 ${showAdvanceSection ? 'bg-rose-500' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-xs transition-transform ${showAdvanceSection ? 'translate-x-3.5' : 'translate-x-0'}`}
+                    />
+                  </button>
+                </div>
+
+                {showAdvanceSection && (
+                  <div className="mt-1 pl-2 border-l border-rose-200 dark:border-rose-800/40 space-y-1.5">
+                    <div className="flex items-stretch gap-2">
+                      <div className="relative flex-1 min-w-0 flex">
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 text-rose-500 font-bold text-[0.625rem] pointer-events-none">₺</span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={advanceAmount}
+                          onChange={(e) => setAdvanceAmount(sanitizeAmountInput(e.target.value))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                          className="w-full pl-3 pr-0.5 py-0.5 bg-transparent border-b border-gray-300 dark:border-gray-600 rounded-none text-gray-900 dark:text-white font-black text-xs text-right outline-hidden focus:border-rose-500 transition-colors"
+                          placeholder="Tutar"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        value={advanceInstallmentsInput}
+                        onChange={(e) => setAdvanceInstallmentsInput(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                        aria-label="Taksit sayısı (2–48, boş bırakırsan taksitsiz)"
+                        className="w-14 shrink-0 px-0.5 py-0.5 bg-transparent border-b border-gray-300 dark:border-gray-600 rounded-none text-gray-900 dark:text-white font-black text-xs text-center outline-hidden focus:border-rose-500 transition-colors"
+                        placeholder="Taksit"
+                      />
+                      <button
+                        onClick={handleAddAdvance}
+                        className="shrink-0 px-2 py-0.5 bg-rose-500 text-white rounded-md font-black text-[0.6875rem] active:scale-95 transition-all"
+                      >
+                        Ekle
+                      </button>
+                    </div>
+                    {advanceInstallmentPreview && (
+                      <p className="text-[0.5625rem] font-bold text-gray-500 dark:text-gray-400">
+                        {advanceInstallmentPreview.count} taksit · ayda ₺{fmtMoney(advanceInstallmentPreview.first)}
+                        {advanceInstallmentPreview.last !== advanceInstallmentPreview.first && ` (son ₺${fmtMoney(advanceInstallmentPreview.last)})`}
+                      </p>
+                    )}
+
+                    {/* Eklenen avanslar: 1., 2., … numaralı satırlar; silme düğmesi HER SATIRIN en sağında (hizalı). */}
+                    {dayAdvances.length > 0 && (
+                      <ol className="space-y-1" aria-label="Bu güne ait avanslar">
+                        {dayAdvances.map((a, i) => (
+                          <li key={a.id} className="flex items-center gap-2 text-[0.6875rem]">
+                            <span className="w-4 shrink-0 text-right font-black text-gray-400">{i + 1}.</span>
+                            <span className="flex-1 min-w-0 font-bold text-gray-700 dark:text-gray-200">
+                              ₺{fmtMoney(a.amount)}
+                              {a.installments && <span className="ml-1 text-[0.5625rem] font-bold text-gray-400">· {a.installments} taksit</span>}
+                            </span>
+                            <button
+                              onClick={() => handleRemoveAdvance(a.id)}
+                              aria-label="Avansı sil"
+                              title={`${i + 1}. avansı sil`}
+                              className="shrink-0 -mr-1 p-1 rounded-full text-gray-400 active:bg-gray-200 dark:active:bg-gray-700"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+
+                    {monthAdvanceDueTotal > 0 && (
+                      <p className="text-[0.5625rem] font-bold text-gray-400">
+                        Bu ay maaştan kesilecek: <span className="text-rose-500">₺{fmtMoney(monthAdvanceDueTotal)}</span>
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Not Ekle Butonu */}
               <div className="pt-2 px-1">

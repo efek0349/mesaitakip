@@ -7,9 +7,11 @@ import { generateSudoku, SudokuGrid } from '../utils/sudokuUtils';
  * kaynağı.
  */
 export function useSudokuGameLogic() {
-  const [initialGrid, setInitialGrid] = useState<SudokuGrid>([]);
-  const [grid, setGrid] = useState<SudokuGrid>([]);
-  const [solution, setSolution] = useState<SudokuGrid>([]);
+  // İlk oyun lazy initial state ile kurulur (effect içinde setState gerekmez).
+  const [firstGame] = useState(() => generateSudoku('medium'));
+  const [initialGrid, setInitialGrid] = useState<SudokuGrid>(() => firstGame.puzzle.map(row => [...row]));
+  const [grid, setGrid] = useState<SudokuGrid>(() => firstGame.puzzle.map(row => [...row]));
+  const [solution, setSolution] = useState<SudokuGrid>(() => firstGame.solution);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
   const [tapCount, setTapCount] = useState(0);
   const [lastTap, setLastTap] = useState(0);
@@ -25,10 +27,6 @@ export function useSudokuGameLogic() {
     setHintCell(null);
     setGameOver(false);
   }, []);
-
-  useEffect(() => {
-    startNewGame();
-  }, [startNewGame]);
 
   const handleCellClick = useCallback((row: number, col: number) => {
     if (initialGrid[row][col] !== null) return;

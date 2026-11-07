@@ -1,9 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { useDepsChanged } from './useDepsChanged';
 import { Capacitor } from '@capacitor/core';
 import { useSalarySettings } from './useSalarySettings';
 import { SalarySettings as SalarySettingsType } from '../types/overtime';
 import { APP_VERSION } from '../constants';
-import { getMonthKey, isSaturdayWorkday, calculateDailyGrossHours, calculateEffectiveHours } from '../utils/dateUtils';
+import { getMonthKey, getDateKey, isSaturdayWorkday, calculateDailyGrossHours, calculateEffectiveHours } from '../utils/dateUtils';
+import { getMonthAdvances, getAdvanceDuesForMonth, sumAdvanceDues, splitIntoInstallments, parseAdvanceAmount, addAdvanceToHistory, removeAdvanceFromHistory, createAdvanceId, sanitizeInstallmentsInput, parseInstallmentsInput, canSplitIntoInstallments } from '../utils/advanceUtils';
+import { showToast } from '../utils/toastUtils';
+import { getAttachmentForMonth } from '../utils/attachmentUtils';
 import { calculateSeverancePay, calculateNoticePay } from '../utils/salaryUtils';
 import { calculateAnnualLeave } from '../utils/annualLeaveUtils';
 import { calculateGrossToNet, getIncomeTaxBrackets, getMinimumWageGross, DEFAULT_INCOME_TAX_BRACKETS, DEFAULT_MINIMUM_WAGE_GROSS } from '../utils/incomeTaxUtils';
@@ -55,37 +59,118 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
     error?: string;
   }>({ loading: false });
 
-  useEffect(() => {
-    if (isOpen) {
-      const monthSalary = getSalaryForDate(currentDate);
-      const shiftForDate = getShiftSettingsForDate(currentDate);
+  const formSyncNeeded = useDepsChanged([isOpen, settings, currentDate, getSalaryForDate, getShiftSettingsForDate]);
+  if (formSyncNeeded && isOpen) {
+    const monthSalary = getSalaryForDate(currentDate);
+    const shiftForDate = getShiftSettingsForDate(currentDate);
 
-      setFormData({
-        ...settings,
-        monthlyGrossSalary: monthSalary.monthlyGrossSalary,
-        bonus: monthSalary.bonus,
-        tesRate: settings.tesRate ?? 3,
-        shiftSystemEnabled: settings.shiftSystemEnabled ?? false,
-        shiftSystemType: shiftForDate?.systemType || settings.shiftSystemType || '2-shift',
-        shiftStartDate: shiftForDate?.startDate || settings.shiftStartDate || new Date().toISOString().split('T')[0],
-        shiftInitialType: shiftForDate?.initialType || settings.shiftInitialType || 'day',
-        severanceCeiling: settings.severanceCeiling ?? 64948.77,
-        useOfficialRates: settings.useOfficialRates ?? true,
-        severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
-        severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
-        usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
-        noticePayCumulativeBase: settings.noticePayCumulativeBase ?? 0,
-        minimumWageGross: settings.minimumWageGross ?? 33030,
-        taxBracket1Limit: settings.taxBracket1Limit ?? 190000, taxBracket1Rate: settings.taxBracket1Rate ?? 15,
-        taxBracket2Limit: settings.taxBracket2Limit ?? 400000, taxBracket2Rate: settings.taxBracket2Rate ?? 20,
-        taxBracket3Limit: settings.taxBracket3Limit ?? 1500000, taxBracket3Rate: settings.taxBracket3Rate ?? 27,
-        taxBracket4Limit: settings.taxBracket4Limit ?? 5300000, taxBracket4Rate: settings.taxBracket4Rate ?? 35,
-        taxBracket5Rate: settings.taxBracket5Rate ?? 40,
-        departureTravelAllowance: settings.departureTravelAllowance ?? (settings.dailyTravelAllowance ? settings.dailyTravelAllowance / 2 : 0),
-        returnTravelAllowance: settings.returnTravelAllowance ?? (settings.dailyTravelAllowance ? settings.dailyTravelAllowance / 2 : 0)
-      });
+    setFormData({
+      ...settings,
+      monthlyGrossSalary: monthSalary.monthlyGrossSalary,
+      bonus: monthSalary.bonus,
+      tesRate: settings.tesRate ?? 3,
+      // Haciz ay bazlı: form, ekranda gezinilen ayın geçerli haciz değerini gösterir
+      hasSalaryAttachment: getAttachmentForMonth(settings, getMonthKey(currentDate)).enabled,
+      salaryAttachmentRate: getAttachmentForMonth(settings, getMonthKey(currentDate)).rate,
+      shiftSystemEnabled: settings.shiftSystemEnabled ?? false,
+      shiftSystemType: shiftForDate?.systemType || settings.shiftSystemType || '2-shift',
+      shiftStartDate: shiftForDate?.startDate || settings.shiftStartDate || new Date().toISOString().split('T')[0],
+      shiftInitialType: shiftForDate?.initialType || settings.shiftInitialType || 'day',
+      severanceCeiling: settings.severanceCeiling ?? 64948.77,
+      useOfficialRates: settings.useOfficialRates ?? true,
+      severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
+      severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
+      usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
+      noticePayCumulativeBase: settings.noticePayCumulativeBase ?? 0,
+      minimumWageGross: settings.minimumWageGross ?? 33030,
+      taxBracket1Limit: settings.taxBracket1Limit ?? 190000, taxBracket1Rate: settings.taxBracket1Rate ?? 15,
+      taxBracket2Limit: settings.taxBracket2Limit ?? 400000, taxBracket2Rate: settings.taxBracket2Rate ?? 20,
+      taxBracket3Limit: settings.taxBracket3Limit ?? 1500000, taxBracket3Rate: settings.taxBracket3Rate ?? 27,
+      taxBracket4Limit: settings.taxBracket4Limit ?? 5300000, taxBracket4Rate: settings.taxBracket4Rate ?? 35,
+      taxBracket5Rate: settings.taxBracket5Rate ?? 40,
+      departureTravelAllowance: settings.departureTravelAllowance ?? (settings.dailyTravelAllowance ? settings.dailyTravelAllowance / 2 : 0),
+      returnTravelAllowance: settings.returnTravelAllowance ?? (settings.dailyTravelAllowance ? settings.dailyTravelAllowance / 2 : 0)
+    });
+  }
+
+  // ─── AVANS (Maaş sekmesi) ────────────────────────────────────────────────
+  // Ekranda gezinilen aya ait avanslar. Bu ekrandaki TÜM değişiklikler gibi, avans
+  // ekleme/silme de taslaktır (formData üzerinde) ve "Kaydet" ile kalıcı olur.
+  const advanceMonthKey = getMonthKey(currentDate);
+  const advanceMonthRange = useMemo(() => {
+    const [y, m] = advanceMonthKey.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    return { min: `${advanceMonthKey}-01`, max: `${advanceMonthKey}-${String(last).padStart(2, '0')}` };
+  }, [advanceMonthKey]);
+  // Varsayılan tarih: ay şu anki aysa bugün, değilse ayın ilk günü
+  const defaultAdvanceDate = useMemo(() => {
+    const now = new Date();
+    return getMonthKey(now) === advanceMonthKey ? getDateKey(now) : advanceMonthRange.min;
+  }, [advanceMonthKey, advanceMonthRange]);
+
+  const [advanceAmountInput, setAdvanceAmountInput] = useState('');
+  const [advanceDateInput, setAdvanceDateInput] = useState(defaultAdvanceDate);
+  // Taksit sayısı kutusu (metin). BOŞ = taksitsiz (VARSAYILAN). Kullanıcı serbestçe 2–48 girer.
+  const [advanceInstallmentsInput, setAdvanceInstallmentsInputRaw] = useState('');
+  const setAdvanceInstallmentsInput = useCallback((v: string) => setAdvanceInstallmentsInputRaw(sanitizeInstallmentsInput(v)), []);
+  const advanceInstallments = parseInstallmentsInput(advanceInstallmentsInput); // number | null (taksitsiz)
+  const advanceResetNeeded = useDepsChanged([isOpen, defaultAdvanceDate]);
+  if (advanceResetNeeded && isOpen) {
+    setAdvanceAmountInput('');
+    setAdvanceDateInput(defaultAdvanceDate);
+    setAdvanceInstallmentsInputRaw('');
+  }
+
+  const advanceMonthAdvances = useMemo(
+    () => getMonthAdvances(formData.advanceHistory, advanceMonthKey),
+    [formData.advanceHistory, advanceMonthKey]
+  );
+  // Bu ay maaştan düşecek tüm kesintiler: bu ay alınanlar + önceki aylardan gelen taksitler
+  const advanceMonthDues = useMemo(
+    () => getAdvanceDuesForMonth(formData.advanceHistory, advanceMonthKey),
+    [formData.advanceHistory, advanceMonthKey]
+  );
+  const advanceMonthDueTotal = sumAdvanceDues(advanceMonthDues);
+  // Yalnızca ÖNCEKİ aylarda alınmış avansların bu aya düşen taksitleri (salt okunur satırlar)
+  const advanceCarryDues = useMemo(
+    () => advanceMonthDues.filter(d => d.originMonthKey !== advanceMonthKey),
+    [advanceMonthDues, advanceMonthKey]
+  );
+  const advanceInstallmentPreview = useMemo(() => {
+    const amount = parseAdvanceAmount(advanceAmountInput);
+    if (!advanceInstallments || !(amount > 0)) return null;
+    if (!canSplitIntoInstallments(amount, advanceInstallments)) return null;
+    const parts = splitIntoInstallments(amount, advanceInstallments);
+    return { count: advanceInstallments, first: parts[0], last: parts[parts.length - 1] };
+  }, [advanceAmountInput, advanceInstallments]);
+
+  const handleAddAdvance = useCallback(() => {
+    const amount = parseAdvanceAmount(advanceAmountInput);
+    if (!(amount > 0)) {
+      showToast('Geçerli bir avans tutarı gir.', 'error');
+      return;
     }
-  }, [isOpen, settings, currentDate, getSalaryForDate, getShiftSettingsForDate]);
+    if (!advanceDateInput.startsWith(`${advanceMonthKey}-`)) {
+      showToast('Avans tarihi gösterilen aya ait olmalı.', 'error');
+      return;
+    }
+    if (advanceInstallments && !canSplitIntoInstallments(amount, advanceInstallments)) {
+      showToast('Taksit tutarı en az ₺0,01 olmalı: taksit sayısını azalt veya tutarı artır.', 'error');
+      return;
+    }
+    const entry = { id: createAdvanceId(), date: advanceDateInput, amount, installments: advanceInstallments ?? undefined };
+    if (!addAdvanceToHistory(formData.advanceHistory, entry)) {
+      showToast('Avans eklenemedi (tarih veya tutar geçersiz).', 'error');
+      return;
+    }
+    setFormData(prev => ({ ...prev, advanceHistory: addAdvanceToHistory(prev.advanceHistory, entry) ?? prev.advanceHistory }));
+    setAdvanceAmountInput('');
+    setAdvanceInstallmentsInputRaw(''); // her yeni avans taksitsiz (boş) başlar
+  }, [advanceAmountInput, advanceDateInput, advanceInstallments, advanceMonthKey, formData.advanceHistory]);
+
+  const handleRemoveAdvance = useCallback((id: string) => {
+    setFormData(prev => ({ ...prev, advanceHistory: removeAdvanceFromHistory(prev.advanceHistory, advanceMonthKey, id) }));
+  }, [advanceMonthKey]);
 
   const handleSave = useCallback(() => {
     const monthKey = getMonthKey(currentDate);
@@ -363,5 +448,12 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
     taxCalcResult,
     applyTaxCalcResultToSalary,
     resetTaxSettingsToDefault,
+    // avans
+    advanceMonthAdvances, advanceMonthDueTotal, advanceCarryDues,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    advanceAmountInput, setAdvanceAmountInput,
+    advanceDateInput, setAdvanceDateInput,
+    advanceMonthRange,
+    handleAddAdvance, handleRemoveAdvance,
   };
 }

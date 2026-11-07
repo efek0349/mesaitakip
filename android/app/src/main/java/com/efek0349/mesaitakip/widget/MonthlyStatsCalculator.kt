@@ -77,7 +77,9 @@ object MonthlyStatsCalculator {
         val salaryAttachmentRate: Double,
         val hasTES: Boolean,
         val tesRate: Double,
-        val salaryHistory: JSONObject?
+        val salaryHistory: JSONObject?,
+        // JS: SalarySettings.advanceHistory — ay anahtarı (YYYY-MM) → o ayın avansları
+        val advanceHistory: JSONObject?
     )
 
     // ── JS: getMonthKey (dateUtils.ts) ──────────────────────────────────
@@ -301,12 +303,74 @@ object MonthlyStatsCalculator {
         val totalBeforeAttachment = (salarySum - tesDeduction) + netOvertimePayment + effectiveAllowance
         val attachmentRate = settings.salaryAttachmentRate
         val attachmentDeduction = if (settings.hasSalaryAttachment) totalBeforeAttachment * (attachmentRate / 100.0) else 0.0
-        val finalEarnings = totalBeforeAttachment - attachmentDeduction
+
+        // AVANS: o ayın avansları, haciz hesaplandıktan SONRA ele geçecek tutardan düşülür
+        // (JS: useMonthlyStatsLogic.ts → finalEarnings = finalEarningsBeforeAdvance - advanceTotal).
+        val advanceTotal = advanceTotalForMonth(settings, curKey)
+        val finalEarnings = totalBeforeAttachment - attachmentDeduction - advanceTotal
 
         return Result(monthlyTotal, netOvertimePayment, finalEarnings)
     }
 
     // ── JS: getOvertimeRate (useSalarySettings.ts) ──────────────────────
+    // ── JS: sumAdvanceDues(getAdvanceDuesForMonth(history, monthKey)) (advanceUtils.ts) ──
+    // Bu ay maaştan düşecek avans kesintisi: bu ayın tek seferlik avanslarının tamamı + önceki
+    // aylarda alınmış TAKSİTLİ avansların bu aya düşen taksitleri. En fazla MAX_INSTALLMENTS−1 ay
+    // geriye bakılır. JS'teki sanitizeAdvanceHistory ile aynı temel kurallar: tutar GERÇEK bir sayı,
+    // > 0 ve makul; tarih avansın alındığı aya ait. Toplam KURUŞ hassasiyetiyle alınır.
+    private const val MAX_INSTALLMENTS = 48
+
+    private fun advanceTotalForMonth(s: Settings, monthKey: String): Double {
+        val history = s.advanceHistory ?: return 0.0
+        var cents = 0L
+        for (back in 0 until MAX_INSTALLMENTS) {
+            val originKey = shiftMonthKey(monthKey, -back) ?: continue
+            val list = history.optJSONArray(originKey) ?: continue
+            for (i in 0 until list.length()) {
+                val e = list.optJSONObject(i) ?: continue
+                // JS tarafı yalnızca GERÇEK sayıyı kabul eder ("300" gibi metin geçersizdir);
+                // Android'in optDouble'ı ise sayısal metni de çevirir — o yüzden türü açıkça denetliyoruz.
+                val raw = e.opt("amount")
+                if (raw !is Number) continue
+                val amount = raw.toDouble()
+                if (amount.isNaN() || amount.isInfinite() || amount <= 0.0 || amount > 1_000_000_000.0) continue
+                if (!e.optString("date", "").startsWith("$originKey-")) continue
+                val count = normalizeInstallments(e.opt("installments"))
+                if (back >= count) continue // taksitleri bu aydan önce bitmiş
+                cents += installmentCents(Math.round(amount * 100.0), count, back)
+            }
+        }
+        return cents / 100.0
+    }
+
+    // JS: normalizeInstallments — 2–48 arası TAM sayı olduğu gibi (48'den büyükse 48); diğer her şey tek seferlik (1).
+    internal fun normalizeInstallments(v: Any?): Int {
+        if (v !is Number) return 1
+        val d = v.toDouble()
+        if (d.isNaN() || d.isInfinite() || d != Math.floor(d) || d < 2.0) return 1
+        return if (d > MAX_INSTALLMENTS) MAX_INSTALLMENTS else d.toInt()
+    }
+
+    // JS: splitIntoInstallments — kuruş farkı İLK taksitlere birer kuruş dağıtılır (toplam her zaman tam tutar).
+    internal fun installmentCents(totalCents: Long, count: Int, index: Int): Long {
+        val base = totalCents / count
+        val extra = totalCents - base * count
+        return base + if (index < extra) 1L else 0L
+    }
+
+    // JS: shiftMonthKey — "2026-01" + (-1) → "2025-12"; geçersiz anahtarda null.
+    internal fun shiftMonthKey(monthKey: String, delta: Int): String? {
+        val parts = monthKey.split("-")
+        if (parts.size != 2) return null
+        val y = parts[0].toIntOrNull() ?: return null
+        val m = parts[1].toIntOrNull() ?: return null
+        if (m < 1 || m > 12) return null
+        val idx = y * 12 + (m - 1) + delta
+        val ny = Math.floorDiv(idx, 12)
+        val nm = idx - ny * 12 + 1
+        return String.format(java.util.Locale.US, "%04d-%02d", ny, nm)
+    }
+
     private fun overtimeRate(grossHourlyRate: Double, s: Settings, isHoliday: Boolean, dayOfWeek: Int, weeklyHours: Double?): Double {
         if (grossHourlyRate == 0.0) return 0.0
         var multiplier = s.weekdayMultiplier
@@ -399,7 +463,8 @@ object MonthlyStatsCalculator {
             salaryAttachmentRate = json.optDouble("salaryAttachmentRate", 25.0),
             hasTES = json.optBoolean("hasTES", false),
             tesRate = json.optDouble("tesRate", 3.0),
-            salaryHistory = json.optJSONObject("salaryHistory")
+            salaryHistory = json.optJSONObject("salaryHistory"),
+            advanceHistory = json.optJSONObject("advanceHistory")
         )
     }
 

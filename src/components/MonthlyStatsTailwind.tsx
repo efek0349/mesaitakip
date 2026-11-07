@@ -3,6 +3,7 @@ import { Clock, CheckCircle, Briefcase, ChevronDown, Info, Shield, Umbrella, Ale
 import { formatHours, TURKISH_MONTHS, getTurkishDayName } from '../utils/dateUtils';
 import { YEARLY_LIMIT_HOURS } from '../constants';
 import { useMonthlyStatsLogic } from '../hooks/useMonthlyStatsLogic';
+import { formatShortDate } from '../utils/advanceUtils';
 
 interface MonthlyStatsTailwindProps {
   currentDate: Date;
@@ -21,6 +22,7 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
     currentTesRate, tesDeduction,
     netOvertimePayment, netOvertimeHours,
     attachmentRate, attachmentDeduction, finalEarnings,
+    advanceTotal, advanceCount, advanceDueLines,
     settings,
     showLimitInfo, setShowLimitInfo,
     showSeveranceDetails, setShowSeveranceDetails,
@@ -166,6 +168,31 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
                     <span className="text-[0.6875rem] font-black leading-none text-red-100">
                       -₺{attachmentDeduction.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </span>
+                  </div>
+                )}
+                {/* AVANS — kartın HER ZAMAN en alt bloğu (haciz, TES vb. ne olursa olsun). Üstte toplam, altında
+                    her avans ayrı satır: tarih · tutar [kaçıncı/toplam taksit]. Taksitliler önce, taksitsizler sonra. */}
+                {advanceTotal > 0 && (
+                  <div className="border-t border-white/5 pt-1.5" data-testid="avans-blogu">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[0.625rem] text-rose-200 font-black leading-none uppercase">AVANS{advanceCount > 1 ? ` (${advanceCount})` : ''}</span>
+                      <span className="text-[0.6875rem] font-black leading-none text-rose-100">
+                        -₺{advanceTotal.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <ul className="mt-1.5 space-y-1 pl-3" aria-label="Avans ayrıntısı">
+                      {advanceDueLines.map((line) => (
+                        <li key={line.id} className="flex items-center justify-between text-[0.5625rem] font-bold leading-none text-rose-200/80">
+                          <span>{formatShortDate(line.date)}</span>
+                          <span>
+                            -₺{line.amountDue.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                            {line.installmentCount > 1 && (
+                              <span className="ml-1 font-black text-rose-100">[{line.installmentIndex}/{line.installmentCount}]</span>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>

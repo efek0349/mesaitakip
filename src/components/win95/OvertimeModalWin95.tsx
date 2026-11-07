@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, TextArea, Input, Checkbox, Frame, TitleBar, Button } from '@react95/core';
 import { useOvertimeModalLogic } from '../../hooks/useOvertimeModalLogic';
+import { sanitizeAmountInput } from '../../utils/advanceUtils';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 
 interface OvertimeModalWin95Props {
@@ -39,6 +40,11 @@ export const OvertimeModalWin95: React.FC<OvertimeModalWin95Props> = React.memo(
     returnTravel, setReturnTravel,
     departureLocked,
     noteInputRef,
+    advanceAmount, setAdvanceAmount,
+    showAdvanceSection, setShowAdvanceSection,
+    advanceInstallmentsInput, setAdvanceInstallmentsInput, advanceInstallmentPreview,
+    dayAdvances, dayAdvanceTotal, monthAdvanceDueTotal,
+    handleAddAdvance, handleRemoveAdvance,
     handleNumericChange,
     handleSave, handleDelete, adjustHours, adjustMinutes, handleFullDayToggle,
   } = useOvertimeModalLogic(isOpen, selectedDate, onClose);
@@ -263,6 +269,72 @@ export const OvertimeModalWin95: React.FC<OvertimeModalWin95Props> = React.memo(
             )}
           </>
         )}
+
+        {/* Avans — minimal ve DAR: onay kutusuyla etkinleştirilir; işaretlenince tek satırda [Tutar] [Taksit] [Ekle].
+            Taksit kutusu boş = taksitsiz (varsayılan); 2–48 serbest girilir. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Checkbox
+            checked={showAdvanceSection}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setShowAdvanceSection(e.target.checked)}
+            label={`Avans${dayAdvanceTotal > 0 ? ` (₺${dayAdvanceTotal.toLocaleString('tr-TR', { maximumFractionDigits: 2 })})` : ''}`}
+          />
+
+          {showAdvanceSection && (
+            <div style={{ marginLeft: 18, display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {/* alignItems: 'stretch' → Tutar, Taksit ve Ekle satırdaki en uzun öğenin yüksekliğine gerilir. */}
+              <div style={{ display: 'flex', gap: 3, alignItems: 'stretch' }}>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(sanitizeAmountInput(e.target.value))}
+                  onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                  style={{ flex: 1, minWidth: 0 }}
+                  placeholder="Tutar (₺)"
+                />
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={2}
+                  value={advanceInstallmentsInput}
+                  onChange={(e) => setAdvanceInstallmentsInput(e.target.value)}
+                  onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleAddAdvance(); }}
+                  aria-label="Taksit sayısı (2–48, boş bırakırsan taksitsiz)"
+                  style={{ width: 52, flexShrink: 0, textAlign: 'center' }}
+                  placeholder="Taksit"
+                />
+                {/* ÖNEMLİ: padding kısaltmasını ('0 8px') KULLANMA — React95 Button'un dikey dolgusunu (üst 7 / alt 5 px)
+                    sıfırlayıp düğmeyi kutulardan küçük gösteriyordu. Yalnızca yatay dolgu daraltılır. */}
+                <Button onClick={handleAddAdvance} style={{ minWidth: 0, paddingLeft: 10, paddingRight: 10, flexShrink: 0, color: '#1a1a1a' }}>Ekle</Button>
+              </div>
+              {advanceInstallmentPreview && (
+                <div style={{ fontSize: '0.5625rem', fontWeight: 700 }}>
+                  {advanceInstallmentPreview.count} taksit · ayda ₺{advanceInstallmentPreview.first.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
+                  {advanceInstallmentPreview.last !== advanceInstallmentPreview.first &&
+                    ` (son ₺${advanceInstallmentPreview.last.toLocaleString('tr-TR', { maximumFractionDigits: 2 })})`}
+                </div>
+              )}
+
+              {/* Eklenen avanslar: 1., 2., … numaralı satırlar; "Sil" düğmesi HER SATIRIN en sağında (hizalı). */}
+              {dayAdvances.map((a, i) => (
+                <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.625rem' }}>
+                  <span style={{ width: 14, flexShrink: 0, textAlign: 'right', fontWeight: 700 }}>{i + 1}.</span>
+                  <span style={{ flex: 1, minWidth: 0, fontWeight: 700 }}>
+                    ₺{a.amount.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}
+                    {a.installments ? ` · ${a.installments} taksit` : ''}
+                  </span>
+                  <Button onClick={() => handleRemoveAdvance(a.id)} style={{ minWidth: 0, flexShrink: 0, paddingTop: 2, paddingBottom: 2, paddingLeft: 8, paddingRight: 8, color: '#1a1a1a' }}>Sil</Button>
+                </div>
+              ))}
+
+              {monthAdvanceDueTotal > 0 && (
+                <div style={{ fontSize: '0.5625rem' }}>
+                  Bu ay maaştan kesilecek: <b>₺{monthAdvanceDueTotal.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</b>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Not alanı */}
         <Frame boxShadow="in" style={{ padding: 6 }}>

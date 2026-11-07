@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@capacitor/app": "^7.0.0",
-    "@capacitor/browser": "^8.0.3",
+    "@capacitor/browser": "^7.0.5",
     "@capacitor/dialog": "^7.0.0",
     "@capacitor/filesystem": "^7.1.4",
     "@capacitor/ios": "^7.4.2",
@@ -46,26 +46,25 @@
   },
   "devDependencies": {
     "@capacitor/android": "^7.4.2",
-    "@capacitor/cli": "^7.4.2",
+    "@capacitor/cli": "^7.6.10",
     "@capacitor/core": "^7.4.2",
-    "@eslint/js": "^9.9.1",
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/cli": "^2.11.2",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.46.3",
-    "@typescript-eslint/parser": "^8.46.3",
+    "@typescript-eslint/eslint-plugin": "^8.72.1",
+    "@typescript-eslint/parser": "^8.72.1",
     "dotenv": "^17.4.2",
-    "eslint": "^10.8.0",
-    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
-    "eslint-plugin-react-refresh": "^0.4.11",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
     "gh-pages": "^6.1.1",
     "globals": "^15.9.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5.5.3",
-    "typescript-eslint": "^8.46.3"
+    "typescript": "^5.5.3"
   },
   "allowScripts": {
     "esbuild@0.28.1": true

@@ -120,9 +120,18 @@ class NativeBackupWorker(appContext: Context, params: WorkerParameters) : Worker
                 OutputStreamWriter(stream, Charsets.UTF_8).use { it.write(exportJson.toString()) }
             }
 
-            // 4) lastBackupDate'i güncelle.
-            settings.put("lastBackupDate", isoNow())
-            prefs.edit().putString(SETTINGS_KEY, settings.toString()).apply()
+            // 4) lastBackupDate'i güncelle. ÖNEMLİ: yedek dosyası yazılırken kullanıcı bir ayar
+            // değiştirmiş olabilir (örn. avans eklemek; avanslar ayarların içinde tutulur).
+            // En baştaki kopyayı geri yazmak o değişikliği SESSİZCE ezerdi; bu yüzden yazmadan
+            // hemen önce EN GÜNCEL ayarları yeniden okuyup yalnızca bu alanı değiştiriyoruz.
+            val latestRaw = prefs.getString(SETTINGS_KEY, null)
+            val latestSettings = try {
+                if (latestRaw != null) JSONObject(latestRaw) else settings
+            } catch (e: Exception) {
+                settings
+            }
+            latestSettings.put("lastBackupDate", isoNow())
+            prefs.edit().putString(SETTINGS_KEY, latestSettings.toString()).apply()
 
             // 5) Eski yedekleri temizle (son MAX_BACKUPS_TO_KEEP tanesini tut).
             cleanupOldBackups(dir)

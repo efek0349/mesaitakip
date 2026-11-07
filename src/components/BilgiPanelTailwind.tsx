@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { RefreshCw, AlertCircle, BookOpen, Clock, Shield, FileText, X } from 'lucide-react';
 import { useBilgi } from '../hooks/useBilgi';
+import { useNow } from '../hooks/useNow';
 
 // Basit markdown → JSX dönüştürücü (harici kütüphane gerektirmez)
 const renderMarkdown = (md: string): React.ReactNode[] => {
@@ -123,9 +124,10 @@ export const BilgiPanelTailwind: React.FC = () => {
     return renderMarkdown(content);
   }, [content]);
 
+  const now = useNow();
   const timeAgo = lastUpdated
     ? (() => {
-        const diff = Date.now() - lastUpdated.getTime();
+        const diff = now - lastUpdated.getTime();
         const mins = Math.floor(diff / 60000);
         const hours = Math.floor(diff / 3600000);
         if (mins < 1) return 'Az önce';

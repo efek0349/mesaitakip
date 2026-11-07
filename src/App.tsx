@@ -3,6 +3,7 @@ import { MonthWarningModalWin95 } from './components/win95/MonthWarningModalWin9
 import { EmptyDataNoticeWin95 } from './components/win95/EmptyDataNoticeWin95';
 import { EmptyDataNoticeTailwind } from './components/EmptyDataNoticeTailwind';
 import { useEmptyDataNotice } from './hooks/useEmptyDataNotice';
+import { useDepsChanged } from './hooks/useDepsChanged';
 import { Frame, TitleBar, ProgressBar } from '@react95/core';
 import { Calendar } from './components/Calendar';
 import { MonthlyStats } from './components/MonthlyStats';
@@ -179,11 +180,10 @@ const App: React.FC = () => {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isBilgiOpen, setIsBilgiOpen] = useState(false);
 
-  React.useEffect(() => {
-    if (updateInfo.hasUpdate) {
-      setIsUpdateModalOpen(true);
-    }
-  }, [updateInfo.hasUpdate]);
+  const updateAvailabilityChanged = useDepsChanged([updateInfo.hasUpdate]);
+  if (updateAvailabilityChanged && updateInfo.hasUpdate) {
+    setIsUpdateModalOpen(true);
+  }
 
   const handleDateClick = useCallback((date: Date) => {
     setSelectedDate(date);
@@ -346,9 +346,17 @@ const App: React.FC = () => {
 
   // Uyarı açıkken ay değişirse (Win95 pencereleri bloklamaz) veya tema değişirse
   // bekleyen isteği "vazgeç" say: eski ay için paylaşım sürmesin, kilit kalmasın.
+  // Etiket state'i render sırasında temizlenir; bekleyen Promise ise effect'te
+  // (yalnızca ref üzerinden, setState çağırmadan) "vazgeç" olarak çözülür.
+  const monthWarningContextChanged = useDepsChanged([currentDate, win95Enabled]);
+  if (monthWarningContextChanged && monthWarningLabel !== null) {
+    setMonthWarningLabel(null);
+  }
   React.useEffect(() => {
-    resolveMonthWarning(false);
-  }, [currentDate, win95Enabled, resolveMonthWarning]);
+    const resolve = monthWarningResolveRef.current;
+    monthWarningResolveRef.current = null;
+    resolve?.(false);
+  }, [currentDate, win95Enabled]);
 
   const handleClearMonthlyStats = useCallback(async () => {
     const year = currentDate.getFullYear();

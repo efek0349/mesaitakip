@@ -174,6 +174,16 @@ html, body {
    görünümüne yol açıyordu. Android APK WebView'de bu native ikon zaten
    görünmediği için orada sorun yoktu. Native ikonu görsel olarak gizliyoruz,
    ama tıklanabilir alanı koruyoruz ki takvim/saat seçici hâlâ açılabilsin. */
+/* GÜVENLİK AĞI: Aşağıdaki kural takvim/saat ikonunu "absolute + %100" gererek tüm kutuyu
+   tıklanabilir yapıyor. İkonun kapsayıcı bloğu en yakın "positioned" ata olduğundan, bir
+   tarih/saat kutusu "relative" bir sarmalayıcıya konulmayı unutulursa görünmez ikon TÜM
+   pencereyi kaplar ve her dokunuşta seçiciyi açar (Ayarlar'ı kapatmak bile imkânsızlaşır).
+   Kutunun kendisini "relative" yaparak ikonu her zaman kendi kutusuna hapsediyoruz.
+   :where() özgüllüğü sıfırlar: bir sınıf (absolute/fixed vb.) bunu yine geçersiz kılabilir. */
+:where(input[type="date"], input[type="time"]) {
+  position: relative;
+}
+
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   opacity: 0;

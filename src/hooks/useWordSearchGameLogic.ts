@@ -20,8 +20,10 @@ const cellsAreEqual = (a: [number, number][], b: [number, number][]) => {
  * bağlaması gerekiyor (containerSize hesaplaması için).
  */
 export function useWordSearchGameLogic() {
-  const [grid, setGrid] = useState<string[][]>([]);
-  const [locations, setLocations] = useState<WordLocation[]>([]);
+  // İlk oyun lazy initial state ile kurulur (effect içinde setState gerekmez).
+  const [firstGame] = useState(() => generateWordSearch(WORD_SEARCH_GRID_SIZE, generateRandomWords(WORD_COUNT)));
+  const [grid, setGrid] = useState<string[][]>(() => firstGame.grid);
+  const [locations, setLocations] = useState<WordLocation[]>(() => firstGame.locations);
   const [selectedCells, setSelectedCells] = useState<[number, number][]>([]);
   const [isSelecting, setIsSelecting] = useState(false);
   const [startCell, setStartCell] = useState<[number, number] | null>(null);
@@ -68,10 +70,6 @@ export function useWordSearchGameLogic() {
     setIsSelecting(false);
     setHintWord(null);
   }, []);
-
-  useEffect(() => {
-    startNewGame();
-  }, [startNewGame]);
 
   const getCellFromCoords = useCallback((clientX: number, clientY: number) => {
     if (!gridRef.current) return null;

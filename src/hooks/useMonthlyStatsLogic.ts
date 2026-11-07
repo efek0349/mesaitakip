@@ -2,7 +2,9 @@ import React, { useMemo } from 'react';
 import { useOvertimeData } from './useOvertimeData';
 import { useSalarySettings } from './useSalarySettings';
 import { useHolidays } from './useHolidays';
-import { calculateEffectiveHours, parseDate, calculateMonthlyAllowances, calculateWeeklyHoursForSunday, isSaturdayWorkday } from '../utils/dateUtils';
+import { calculateEffectiveHours, parseDate, calculateMonthlyAllowances, calculateWeeklyHoursForSunday, isSaturdayWorkday, getMonthKey } from '../utils/dateUtils';
+import { getAttachmentForMonth } from '../utils/attachmentUtils';
+import { getAdvanceDuesForMonth, sumAdvanceDues, getAdvanceDueLines } from '../utils/advanceUtils';
 import { calculateSeverancePay, calculateNoticePay } from '../utils/salaryUtils';
 import { getIncomeTaxBrackets } from '../utils/incomeTaxUtils';
 import { calculateAnnualLeave } from '../utils/annualLeaveUtils';
@@ -19,7 +21,7 @@ import { YEARLY_LIMIT_HOURS } from '../constants';
  */
 export function useMonthlyStatsLogic(currentDate: Date) {
   const [showLimitInfo, setShowLimitInfo] = React.useState(false);
-  const [showSeveranceDetails, setShowSeveranceDetails] = React.useState(false);
+  const [showSeveranceDetailsRaw, setShowSeveranceDetails] = React.useState(false);
   const [showOvertimeDetails, setShowOvertimeDetails] = React.useState(false);
   const [showLeaveHolidayDetails, setShowLeaveHolidayDetails] = React.useState(false);
 
@@ -37,12 +39,8 @@ export function useMonthlyStatsLogic(currentDate: Date) {
   const today = React.useMemo(() => new Date(), []);
   const { allHolidays: allHolidaysNearToday } = useHolidays(today.getFullYear(), true);
 
-  // Kıdem tazminatı ayarı kapatıldığında detayı da kapat
-  React.useEffect(() => {
-    if (!settings.showSeverancePay && showSeveranceDetails) {
-      setShowSeveranceDetails(false);
-    }
-  }, [settings.showSeverancePay, showSeveranceDetails]);
+  // Kıdem tazminatı ayarı kapatıldığında detay da kapalı sayılır (türetilmiş değer)
+  const showSeveranceDetails = !!settings.showSeverancePay && showSeveranceDetailsRaw;
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -219,9 +217,22 @@ export function useMonthlyStatsLogic(currentDate: Date) {
   const effectiveAllowance = settings.showMealInExport ? allowanceData.total : 0;
   const totalEarningsBeforeAttachment = (salarySum - tesDeduction) + netOvertimePayment + effectiveAllowance;
 
-  const attachmentRate = settings.salaryAttachmentRate || 25;
-  const attachmentDeduction = settings.hasSalaryAttachment ? totalEarningsBeforeAttachment * (attachmentRate / 100) : 0;
-  const finalEarnings = totalEarningsBeforeAttachment - attachmentDeduction;
+  // Haciz ay bazlıdır: geçmiş aylar, haciz kaldırılmadan/değiştirilmeden önceki değerle hesaplanır.
+  const monthAttachment = getAttachmentForMonth(settings, getMonthKey(currentDate));
+  const attachmentRate = monthAttachment.rate;
+  const attachmentDeduction = monthAttachment.enabled ? totalEarningsBeforeAttachment * (attachmentRate / 100) : 0;
+  const finalEarningsBeforeAdvance = totalEarningsBeforeAttachment - attachmentDeduction;
+
+  // AVANS: bu ay maaştan düşecek avans kesintileri (bu ayın tek seferlik avansları + önceki
+  // aylarda alınmış taksitli avansların bu aya düşen taksitleri), ele geçecek tutardan
+  // (haciz hesaplandıktan SONRA) düşülür. Haciz tabanı değişmez: avans maaşın önceden alınmış
+  // bir kısmıdır, kesinti matrahını küçültmez.
+  const advanceDues = getAdvanceDuesForMonth(settings.advanceHistory, getMonthKey(currentDate));
+  const advanceTotal = sumAdvanceDues(advanceDues);
+  const advanceCount = advanceDues.length;
+  // Net Kazanç kartında ayrıntı satırları: tarih · tutar [2/2]. Önce taksitli, sonra taksitsiz avanslar.
+  const advanceDueLines = getAdvanceDueLines(advanceDues);
+  const finalEarnings = finalEarningsBeforeAdvance - advanceTotal;
 
   return {
     ready,
@@ -234,7 +245,8 @@ export function useMonthlyStatsLogic(currentDate: Date) {
     currentTesRate, tesDeduction,
     netOvertimePayment, netOvertimeHours,
     effectiveAllowance, totalEarningsBeforeAttachment,
-    attachmentRate, attachmentDeduction, finalEarnings,
+    attachmentRate, attachmentDeduction, finalEarnings, finalEarningsBeforeAdvance,
+    advanceTotal, advanceCount, advanceDueLines,
     settings,
     showLimitInfo, setShowLimitInfo,
     showSeveranceDetails, setShowSeveranceDetails,

@@ -149,10 +149,42 @@ export interface TaxSettings {
   ratesLastUpdated?: string;
 }
 
+/**
+ * İşyerinden alınan AVANS kaydı. Tarihe bağlıdır (mesai ekleme ekranından o gün için
+ * girilir); aylık toplamı o ayın "Net Kazanç"ından düşülür.
+ */
+export interface AdvanceEntry {
+  id: string;
+  date: string;   // YYYY-MM-DD
+  amount: number; // ₺, her zaman > 0 — taksitliyse TOPLAM tutar
+  note?: string;
+  /**
+   * Taksit sayısı (2–48). Yoksa avans tek seferliktir (alındığı ayın maaşından tamamı düşer).
+   * Taksitliyse tutar eşit aylık parçalara bölünür; ilk taksit avansın alındığı ay, sonrakiler
+   * ardışık aylarda düşer. Taksit sayısı tamamlanınca kesinti biter.
+   */
+  installments?: number;
+}
+
+/** Ay anahtarı (YYYY-MM) → o ayın avansları. Maaş ayarlarıyla birlikte saklanır/yedeklenir. */
+export type AdvanceHistory = { [monthKey: string]: AdvanceEntry[] };
+
+export interface AdvanceSettings {
+  advanceHistory?: AdvanceHistory;
+}
+
+// Maaş haczi AY BAZLIDIR (bkz. utils/attachmentUtils.ts)
+export interface SalaryAttachmentEntry {
+  enabled: boolean;
+  rate: number;
+}
+
 // Ana Ayarlar Interface'i
 export interface SalarySettings extends 
-  PersonalInfo, PaySettings, ShiftSettings, SeveranceSettings, BackupSettings, TaxSettings, ReminderSettings {
+  PersonalInfo, PaySettings, ShiftSettings, SeveranceSettings, BackupSettings, TaxSettings, ReminderSettings, AdvanceSettings {
   salaryHistory?: { [monthKey: string]: MonthlySalary };
+  /** Ay bazlı maaş haczi geçmişi. Boşsa genel hasSalaryAttachment/salaryAttachmentRate geçerli. */
+  attachmentHistory?: { [monthKey: string]: SalaryAttachmentEntry };
   allowanceHistory?: { [date: string]: { meal: number; travel: number; departure?: number; return?: number } };
 }
 

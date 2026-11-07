@@ -420,12 +420,9 @@ export const calculateMonthlyAllowances = (
       const dailyMealRate = Number(rate.meal) || 0;
 
       // Gidiş/Dönüş ayrımı varsa topla, yoksa düz 'travel' değerini kullan (Geriye dönük uyumluluk)
-      let dailyTravelRate = 0;
-      if (rate.departure !== undefined || rate.return !== undefined) {
-        dailyTravelRate = (Number(rate.departure) || 0) + (Number(rate.return) || 0);
-      } else {
-        dailyTravelRate = Number(rate.travel) || 0;
-      }
+      const dailyTravelRate = (rate.departure !== undefined || rate.return !== undefined)
+        ? (Number(rate.departure) || 0) + (Number(rate.return) || 0)
+        : (Number(rate.travel) || 0);
 
       const dailyTotal = dailyMealRate + dailyTravelRate;
       totalAllowance += dailyTotal;
