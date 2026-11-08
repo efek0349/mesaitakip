@@ -8,6 +8,8 @@ import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { useSettingsLogic } from '../hooks/useSettingsLogic';
 import { sanitizeAmountInput } from '../utils/advanceUtils';
 import { useReminderPermissions } from '../hooks/useReminderPermissions';
+import { InfoHelpTailwind } from './InfoHelpTailwind';
+import { ATTACHMENT_HELP, ADVANCE_HELP, getWorkEndReminderHelp } from '../utils/settingsHelpContent';
 import { addHoursToTime, calculateDailyGrossHours } from '../utils/dateUtils';
 import { requestWebNotificationPermission, getWebNotificationPermission } from '../utils/webWorkEndReminder';
 
@@ -578,17 +580,17 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       </p>
                     )}
 
-                    <button
-                      onClick={handleAddAdvance}
-                      className="w-full py-2.5 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-wider active:scale-95 transition-all shadow-xs"
-                    >
-                      Avans Ekle
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={handleAddAdvance}
+                        className="flex-1 py-2.5 bg-rose-500 text-white rounded-xl font-black text-xs uppercase tracking-wider active:scale-95 transition-all shadow-xs"
+                      >
+                        Avans Ekle
+                      </button>
+                      <InfoHelpTailwind content={ADVANCE_HELP} iconSize={16} />
+                    </div>
                   </div>
 
-                  <p className="text-[0.625rem] text-rose-600/80 dark:text-rose-400/80 leading-snug">
-                    Avanslar ana ekrandaki <span className="font-black">Net Kazanç</span> kartında "Avans" olarak düşülür. Taksit sayısını 2–48 arası yazabilirsin (boş bırakırsan taksitsiz): tutar her ay eşit parça maaştan kesilir; taksitli avansı silmek tüm taksitlerini kaldırır. Mesai ekleme ekranından da eklenebilir. Buradaki değişiklikler <span className="font-black">Kaydet</span> ile kalıcı olur.
-</p>
                 </div>
               </section>
 
@@ -601,6 +603,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                         <Scale size={14} />
                       </div>
                       <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">Maaş Haczi</span>
+                      <InfoHelpTailwind content={ATTACHMENT_HELP} />
                     </div>
                     <div className="flex items-center gap-2">
                       {formData.hasSalaryAttachment && (
@@ -1133,30 +1136,13 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                       </div>
                     )}
 
-                    {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'default' && (
-                      <div className="mt-3 flex items-start gap-2 p-2.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-xl">
-                        <AlertTriangle size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
-                        <p className="text-[0.625rem] text-amber-600 dark:text-amber-400 leading-snug">
-                          Bildirim izni henüz verilmemiş (örn. bu ayar başka bir cihazdan geldiyse), bu yüzden bildirim gelmeyecek. Anahtarı kapatıp tekrar açarak izin isteğini bu cihazda da onaylaman gerekiyor.
-                        </p>
-                      </div>
-                    )}
-
                     {formData.workEndReminderEnabled && (
                       <div className="pt-3 space-y-3">
-                        {/* Bu açıklama HER ZAMAN geçerli — aşağıdaki Pazar
-                            kutucuğunun işaretli olup olmamasından tamamen
-                            bağımsız. Karışıklığı önlemek için kutucuktan
-                            ayrı, üstte tutuluyor. */}
-                        <p className="text-[0.625rem] text-gray-400 leading-tight">
-                          Vardiya bitiş saati, Genel sekmesindeki vardiya başlangıç saatlerine ve Maaş sekmesindeki günlük çalışma saatine göre otomatik hesaplanır. Resmi/dini tatiller ve "izin" olarak işaretlediğin günler her zaman otomatik atlanır.
-                          {isWeb && (
-                            <> Tarayıcıda kullanırken bu hatırlatmanın çalışması için sekme veya uygulamanın açık kalması gerekir; tamamen kapatılırsa bildirim gelmez.</>
-                          )}
-                        </p>
-
                         <div>
-                          <label className="block text-[0.625rem] font-bold text-gray-500 dark:text-gray-400 mb-1 pl-1">Kaç Dakika Önce</label>
+                          <div className="flex items-center gap-1 mb-1 pl-1">
+                            <label className="text-[0.625rem] font-bold text-gray-500 dark:text-gray-400">Kaç Dakika Önce</label>
+                            <InfoHelpTailwind content={getWorkEndReminderHelp(isWeb)} iconSize={12} compact attention={isWeb && webNotificationPermission === 'default'} />
+                          </div>
                           <div className="relative">
                             <input
                               type="text"

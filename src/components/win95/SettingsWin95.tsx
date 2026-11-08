@@ -7,6 +7,8 @@ import { useSettingsLogic, SettingsTab } from '../../hooks/useSettingsLogic';
 import { sanitizeAmountInput } from '../../utils/advanceUtils';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 import { useReminderPermissions } from '../../hooks/useReminderPermissions';
+import { InfoHelpWin95 } from './InfoHelpWin95';
+import { ATTACHMENT_HELP, ADVANCE_HELP, getWorkEndReminderHelp } from '../../utils/settingsHelpContent';
 import { addHoursToTime, calculateDailyGrossHours } from '../../utils/dateUtils';
 import { requestWebNotificationPermission, getWebNotificationPermission } from '../../utils/webWorkEndReminder';
 
@@ -510,22 +512,23 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                       ` (son ₺${advanceInstallmentPreview.last.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })})`}
                   </div>
                 )}
-                <div style={{ marginTop: 6 }}>
-                  <Button onClick={handleAddAdvance} style={{ width: '100%', color: '#1a1a1a' }}>Avans Ekle</Button>
-                </div>
-                <div style={{ fontSize: '0.5rem', marginTop: 4 }}>
-                  ℹ Ana ekrandaki Net Kazanç'tan "Avans" olarak düşülür. Taksit sayısını 2–48 arası yazabilirsin (boş = taksitsiz): tutar her ay eşit parça kesilir; taksitli avansı silmek tüm taksitlerini kaldırır. Mesai ekleme ekranından da eklenebilir. Değişiklikler Kaydet ile kalıcı olur.
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Button onClick={handleAddAdvance} style={{ flex: 1, color: '#1a1a1a' }}>Avans Ekle</Button>
+                  <InfoHelpWin95 content={ADVANCE_HELP} />
                 </div>
               </Frame>
 
               <Frame boxShadow="in" style={{ padding: 6 }}>
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>YASAL KESİNTİLER</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Checkbox
-                    checked={formData.hasSalaryAttachment}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('hasSalaryAttachment', e.target.checked)}
-                    label="Maaş Haczi"
-                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Checkbox
+                      checked={formData.hasSalaryAttachment}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('hasSalaryAttachment', e.target.checked)}
+                      label="Maaş Haczi"
+                    />
+                    <InfoHelpWin95 content={ATTACHMENT_HELP} />
+                  </div>
                   {formData.hasSalaryAttachment && (
                     <div style={{ position: 'relative' }}>
                       <Input type="text" inputMode="decimal" value={formData.salaryAttachmentRate} onChange={(e) => handleInputChange('salaryAttachmentRate', e.target.value)} style={{ width: 50, paddingRight: 14 }} />
@@ -961,19 +964,12 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                       Tarayıcı bildirim izni reddedilmiş. Tarayıcı site ayarlarından izin verip kutucuğu tekrar işaretlemen gerekiyor.
                     </Frame>
                   )}
-                  {formData.workEndReminderEnabled && isWeb && webNotificationPermission === 'default' && (
-                    <Frame boxShadow="out" style={{ padding: 4, marginTop: 4, fontSize: '0.5rem', color: '#8a6100' }}>
-                      <AlertTriangle size={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
-                      Bildirim izni henüz verilmemiş (bu ayar başka bir cihazdan gelmiş olabilir). Kutucuğu kapatıp tekrar işaretleyerek izin iste.
-                    </Frame>
-                  )}
-                  {formData.workEndReminderEnabled && (
+                                    {formData.workEndReminderEnabled && (
                     <div style={{ marginTop: 6 }}>
-                      <p style={{ fontSize: '0.4375rem', opacity: 0.6, marginBottom: 6 }}>
-                        Vardiya bitiş saati otomatik hesaplanır. Tatiller ve "izin" günleri her zaman otomatik atlanır.
-                        {isWeb && ' Tarayıcıda kullanırken sekme/uygulama açık kalmalı, tamamen kapatılırsa bildirim gelmez.'}
-                      </p>
-                      <div style={{ fontSize: '0.5rem', marginBottom: 2, opacity: 0.7 }}>Kaç Dakika Önce</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+                        <span style={{ fontSize: '0.5rem', opacity: 0.7 }}>Kaç Dakika Önce</span>
+                        <InfoHelpWin95 content={getWorkEndReminderHelp(isWeb)} attention={isWeb && webNotificationPermission === 'default'} />
+                      </div>
                       <div style={{ position: 'relative' }}>
                         <Input
                           type="text"
