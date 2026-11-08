@@ -36,6 +36,15 @@ export const InfoHelpWin95: React.FC<InfoHelpWin95Props> = ({ content, attention
       </Button>
 
       {open && createPortal(
+        // React olayları portal'dan GEÇERLİ React ağacındaki üst bileşenlere (Ayarlar penceresi)
+        // kabarcıklanır: Ayarlar'ın Modal'ı onMouseDown'da kendini "aktif" yapıp bu pencerenin
+        // ÜSTÜNE çıkıyordu — "Tamam"a basınca tıklama Ayarlar'a gidiyor, pencere kapanmıyordu.
+        // Bu sarmalayıcı mousedown/touchstart'ı burada keser (display: contents → yerleşimi etkilemez).
+        <div
+          style={{ display: 'contents' }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
         <Modal
           key={`info-help-modal-${position.orientationKey}`}
           id="info-help-modal"
@@ -58,7 +67,8 @@ export const InfoHelpWin95: React.FC<InfoHelpWin95Props> = ({ content, attention
               ))}
             </Frame>
           </div>
-        </Modal>,
+        </Modal>
+        </div>,
         document.body
       )}
     </>
