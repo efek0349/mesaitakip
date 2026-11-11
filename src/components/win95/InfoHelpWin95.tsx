@@ -22,6 +22,11 @@ export const InfoHelpWin95: React.FC<InfoHelpWin95Props> = ({ content, attention
   const [open, setOpen] = React.useState(false);
   const position = useModalCenterPosition(320);
   const close = () => setOpen(false);
+  // React95 her Modal'ı `id` ile global bir kayıt defterine (görev çubuğu + z-index sırası) yazar.
+  // Sabit id kullanılırsa aynı anda açık iki bilgi penceresi AYNI kayda düşer: biri kapanınca
+  // kayıt silinir, diğeri görev çubuğundan kaybolup Ayarlar'ın arkasına düşer ve açık kalır.
+  // Bu yüzden her bileşen örneği (her "i" butonu) kendine özgü bir id alır.
+  const modalId = `info-help-${React.useId()}`;
 
   return (
     <>
@@ -47,7 +52,7 @@ export const InfoHelpWin95: React.FC<InfoHelpWin95Props> = ({ content, attention
         >
         <Modal
           key={`info-help-modal-${position.orientationKey}`}
-          id="info-help-modal"
+          id={modalId}
           title={content.title}
           titleBarOptions={[<TitleBar.Close key="close" onClick={close} />]}
           buttons={[{ value: 'Tamam', onClick: close }]}

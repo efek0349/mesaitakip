@@ -12,6 +12,8 @@ export const SalaryAttachmentInfoWin95: React.FC = () => {
   const [open, setOpen] = React.useState(false);
   const position = useModalCenterPosition(320);
   const close = () => setOpen(false);
+  // Sabit id, aynı anda açık pencerelerin React95 kayıt defterinde çakışmasına yol açar.
+  const modalId = `attachment-info-${React.useId()}`;
 
   return (
     <>
@@ -28,7 +30,7 @@ export const SalaryAttachmentInfoWin95: React.FC = () => {
       {open && (
         <Modal
           key={`attachment-info-modal-${position.orientationKey}`}
-          id="attachment-info-modal"
+          id={modalId}
           title={ATTACHMENT_HELP_TITLE}
           titleBarOptions={[<TitleBar.Close key="close" onClick={close} />]}
           buttons={[{ value: 'Tamam', onClick: close }]}
