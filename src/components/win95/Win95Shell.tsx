@@ -8,8 +8,12 @@ import {
   AlertTriangle,
   Info,
   Monitor,
+  AppWindow,
+  MonitorSmartphone,
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { useWin95StartLabel } from '../../hooks/useWin95StartLabel';
+import type { UiTheme } from '../../types/theme';
 
 /**
  * Win95Shell — ActionIcons.tsx'in Win95 temalı karşılığı.
@@ -37,7 +41,8 @@ interface Win95ShellProps {
   onOpenAbout: () => void;
   canShare: boolean;
   canClear: boolean;
-  onTurnOffWin95: () => void;
+  uiTheme: UiTheme;
+  onSetUiTheme: (theme: UiTheme) => void;
 }
 
 export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
@@ -49,9 +54,13 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
   onOpenAbout,
   canShare,
   canClear,
-  onTurnOffWin95,
+  uiTheme,
+  onSetUiTheme,
 }) => {
   const isShareAvailable = Capacitor.isNativePlatform() || !!navigator.share;
+
+  // react95 TaskBar'ın "Start" etiketi sabit; Türkçe "Başlat" yap (bkz. useWin95StartLabel).
+  useWin95StartLabel();
 
   // List.Item'in resmi 'disabled' prop'u yok; işlevsel devre dışı bırakma
   // onClick'i undefined yaparak sağlanıyor, görsel soluklaştırma ise
@@ -101,16 +110,28 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
         </List.Item>
         <List.Divider />
 
-        {/* Temayı Değiştir — DOĞRUDAN ana menüde, tek tıkla.
-            En sık ihtiyaç duyulacak eylem (orijinal temaya geri dönme)
-            ana listede tek tıkla erişilebilir. */}
-        <List.Item
-          icon={<Monitor size={16} />}
-          onClick={onTurnOffWin95}
-          style={{ ...compactItemStyle, fontWeight: 700 }}
-        >
-          Temayı Değiştir
-        </List.Item>
+        {/* Tema seçimi — üç görünüm de doğrudan ana menüde, tek tıkla.
+            Etkin tema kalın ve ✓ ile işaretli. */}
+        {(
+          [
+            { id: 'modern', label: 'Klasik Tema', icon: <Monitor size={16} /> },
+            { id: 'win11', label: 'Windows 11 Teması', icon: <AppWindow size={16} /> },
+            { id: 'win95', label: 'Windows 95 Teması', icon: <MonitorSmartphone size={16} /> },
+          ] as Array<{ id: UiTheme; label: string; icon: React.ReactNode }>
+        ).map((item) => {
+          const active = item.id === uiTheme;
+          return (
+            <List.Item
+              key={item.id}
+              icon={item.icon}
+              onClick={() => onSetUiTheme(item.id)}
+              style={active ? { ...compactItemStyle, fontWeight: 700 } : compactItemStyle}
+            >
+              {item.label}
+              {active ? ' ✓' : ''}
+            </List.Item>
+          );
+        })}
 
         <List.Divider />
         <List.Item icon={<AlertTriangle size={16} />} onClick={onOpenBilgi} style={compactItemStyle}>
@@ -129,7 +150,8 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
       onShareMonthlyStats,
       canClear,
       onClearMonthlyStats,
-      onTurnOffWin95,
+      uiTheme,
+      onSetUiTheme,
       onOpenBilgi,
       onOpenAbout,
     ]

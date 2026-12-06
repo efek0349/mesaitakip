@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Windows 11 masaüstü ikonunun adaptive-icon arka planı -->
+    <color name="ic_launcher_background">#0B6FD8</color>
+    <!-- Windows 95 piksel ikonunun adaptive-icon arka planı -->
+    <color name="ic_launcher_win95_background">#0B9BE6</color>
 </resources>

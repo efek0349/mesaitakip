@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Holiday } from '../types/overtime';
 import { storage } from '../utils/storageUtils';
+import { sanitizeHolidayList } from '../utils/feedValidation';
 import { FALLBACK_OFFICIAL_HOLIDAYS } from '../utils/holidayUtils';
 import { EventEmitter } from '../utils/EventEmitter';
 
@@ -33,17 +34,6 @@ let fetchPromise: Promise<void> | null = null;
 
 const resmiEmitter = new EventEmitter();
 
-const validateHoliday = (h: unknown): h is Holiday => {
-  if (!h || typeof h !== 'object') return false;
-  const obj = h as Record<string, unknown>;
-  return (
-    typeof obj.date === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(obj.date) &&
-    typeof obj.name === 'string' &&
-    (obj.type === 'religious' || obj.type === 'official') &&
-    typeof obj.shortName === 'string'
-  );
-};
 
 const fetchResmiData = async (forceRefresh = false) => {
   if (fetchPromise && !forceRefresh) return fetchPromise;
@@ -62,7 +52,7 @@ const fetchResmiData = async (forceRefresh = false) => {
           const age = Date.now() - parseInt(cachedTime);
           if (age < CACHE_TTL_MS) {
             const parsed: ResmiJsonData = JSON.parse(cached);
-            const valid = parsed.holidays.filter(validateHoliday);
+            const valid = sanitizeHolidayList(parsed.holidays);
             if (valid.length > 0) {
               sharedHolidays = valid;
               sharedLastUpdated = new Date(parseInt(cachedTime));
@@ -94,10 +84,10 @@ const fetchResmiData = async (forceRefresh = false) => {
         throw new Error('Geçersiz veri formatı');
       }
 
-      const valid = data.holidays.filter(validateHoliday);
+      const valid = sanitizeHolidayList(data.holidays);
       if (valid.length === 0) throw new Error('Geçerli tatil verisi bulunamadı');
 
-      await storage.set(CACHE_KEY, JSON.stringify(data));
+      await storage.set(CACHE_KEY, JSON.stringify({ ...data, holidays: valid }));
       await storage.set(CACHE_TIME_KEY, String(Date.now()));
 
       sharedHolidays = valid;
@@ -109,7 +99,7 @@ const fetchResmiData = async (forceRefresh = false) => {
         const cached = await storage.get(CACHE_KEY);
         if (cached) {
           const parsed: ResmiJsonData = JSON.parse(cached);
-          const valid = parsed.holidays.filter(validateHoliday);
+          const valid = sanitizeHolidayList(parsed.holidays);
           if (valid.length > 0) {
             sharedHolidays = valid;
             const cachedTime = await storage.get(CACHE_TIME_KEY);

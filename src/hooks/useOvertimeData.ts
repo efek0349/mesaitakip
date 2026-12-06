@@ -1,5 +1,6 @@
 import React, { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Dialog } from '@capacitor/dialog';
 import { OvertimeEntry, MonthlyData, calcTotalHours } from '../types/overtime';
 import { getMonthKey, getDateKey, calculateEffectiveHours } from '../utils/dateUtils';
 import { useSalarySettings } from './useSalarySettings';
@@ -8,6 +9,7 @@ import { WidgetUpdate } from '../utils/widgetUpdate';
 import { showToast } from '../utils/toastUtils';
 import { parseBackupPayload, filterImportedMonths, countEntries } from '../utils/importValidation';
 import { EMPTY_DATA_NOTICE_DISMISSED_KEY } from '../utils/emptyDataNotice';
+import { SAFETY_BACKUP_KEY } from '../utils/safetyBackup';
 
 import { EventEmitter } from '../utils/EventEmitter';
 
@@ -43,12 +45,30 @@ const clearAllLegacyData = async () => {
       await Promise.allSettled(keysToRemove.map(key => storage.remove(key)));
     }
     
-    // Clear localStorage too (for migration from web to native)
-    localStorage.clear();
+    // Web'den native'e geçişten kalan ESKİ localStorage kayıtlarını temizle. Eskiden burada localStorage.clear()
+    // çağrılıyordu: web'de Preferences'ın kendisi localStorage olduğundan (anahtarlar "CapacitorStorage." ile başlar)
+    // bu, o sırada yazılmış ayarları, Drive token'larını ve tema tercihlerini de siliyordu. Artık yalnızca
+    // "CapacitorStorage." ön eki OLMAYAN eski mesai/overtime anahtarları silinir; tema, yazı boyutu ve
+    // "storage-migrated-to-preferences" bayrağı gibi güncel anahtarlara dokunulmaz.
+    const staleLocalKeys = Object.keys(localStorage).filter(key =>
+      !key.startsWith('CapacitorStorage.') &&
+      (key.startsWith('mesai-') || key.startsWith('overtime-') || LEGACY_EXACT.includes(key))
+    );
+    staleLocalKeys.forEach(key => localStorage.removeItem(key));
   } catch (error) {
     console.error('Eski veri temizleme hatası:', error);
   }
 };
+
+// Veri hataları SESSİZ kalmasın: yükleme/kaydetme başarısız olduğunda kullanıcıya bir kez (en fazla 30 sn'de bir) bildir.
+let lastDataErrorAt = 0;
+const showDataError = (title: string, message: string) => {
+  const now = Date.now();
+  if (now - lastDataErrorAt < 30_000) return;
+  lastDataErrorAt = now;
+  Dialog.alert({ title, message, buttonTitle: 'Tamam' }).catch(() => {});
+};
+let loadFailed = false;
 
 const validateAndCleanData = (data: any): MonthlyData => {
   if (!data || typeof data !== 'object') return {};
@@ -306,6 +326,7 @@ const loadGlobalData = async () => {
     } catch (error) {
       console.error('Veri yükleme hatası:', error);
       globalData = {};
+      loadFailed = true;
     } finally {
       loadingPromise = null;
     }
@@ -370,6 +391,18 @@ const saveGlobalData = async (specificMonthKey?: string): Promise<boolean> => {
   }
 };
 
+/** Ay verisini kaydeder; başarısız olursa kullanıcıyı uyarır (eskiden sonuç yok sayılıyordu: kayıt arayüzde görünür ama kalıcı olmazdı). */
+const persistMonth = (monthKey: string) => {
+  saveGlobalData(monthKey).then(ok => {
+    if (!ok) {
+      showDataError(
+        'Kayıt Kaydedilemedi',
+        'Veri kaydedilirken hata oluştu (cihaz depolaması dolu olabilir). Yaptığınız değişiklik uygulama kapanınca kaybolabilir. Yer açıp tekrar deneyin ya da Veri Yedekle bölümünden yedek alın.'
+      );
+    }
+  });
+};
+
 export const useOvertimeData = () => {
   const data = useSyncExternalStore(
     overtimeStore.subscribe,
@@ -387,6 +420,12 @@ export const useOvertimeData = () => {
     const init = async () => {
       if (!isDataLoaded) {
         await loadGlobalData();
+        if (loadFailed && !isDataLoaded) {
+          showDataError(
+            'Veriler Okunamadı',
+            'Mesai verileriniz okunamadı. Verileriniz SİLİNMEDİ. Uygulamayı tamamen kapatıp yeniden açın; sorun sürerse Veri Yedekle bölümünden yedekten geri yükleyin. Bu durumda yeni kayıt eklenemez.'
+          );
+        }
         if (isMounted) setIsLoaded(true);
       } else if (!isLoaded) {
         if (isMounted) setIsLoaded(true);
@@ -405,7 +444,10 @@ export const useOvertimeData = () => {
   }, [isLoaded]);
 
   const addOvertimeEntry = React.useCallback((date: Date, hours: number, minutes: number, type: 'overtime' | 'leave' = 'overtime', note?: string, isFullDay: boolean = false, isPaid: boolean = false, workedHalfDay: boolean = false, deductFromOvertime: boolean = false, noAllowance: boolean = false) => {
-    if (!isDataLoaded) return;
+    if (!isDataLoaded) {
+      showDataError('Kayıt Eklenemedi', 'Mesai verileri yüklenemediği için kayıt eklenemiyor (mevcut verileriniz korunuyor). Uygulamayı kapatıp yeniden açın.');
+      return;
+    }
     const monthKey = getMonthKey(date);
     const dateKey = getDateKey(date);
     
@@ -432,11 +474,14 @@ export const useOvertimeData = () => {
     currentMonthData.sort((a, b) => a.date.localeCompare(b.date));
     
     globalData = { ...globalData, [monthKey]: currentMonthData };
-    saveGlobalData(monthKey);
+    persistMonth(monthKey);
   }, []);
 
   const removeOvertimeEntry = React.useCallback((date: Date, type?: 'overtime' | 'leave') => {
-    if (!isDataLoaded) return;
+    if (!isDataLoaded) {
+      showDataError('Kayıt Silinemedi', 'Mesai verileri yüklenemediği için silme yapılamıyor (mevcut verileriniz korunuyor). Uygulamayı kapatıp yeniden açın.');
+      return;
+    }
     const monthKey = getMonthKey(date);
     const dateKey = getDateKey(date);
     
@@ -453,17 +498,20 @@ export const useOvertimeData = () => {
       }
       
       globalData = newGlobalData;
-      saveGlobalData(monthKey);
+      persistMonth(monthKey);
     }
   }, []);
 
   const clearMonthData = React.useCallback((year: number, month: number) => {
-    if (!isDataLoaded) return;
+    if (!isDataLoaded) {
+      showDataError('Veriler Silinemedi', 'Mesai verileri yüklenemediği için işlem yapılamıyor (mevcut verileriniz korunuyor). Uygulamayı kapatıp yeniden açın.');
+      return;
+    }
     const monthKey = getMonthKey(new Date(year, month));
     const newGlobalData = { ...globalData };
     delete newGlobalData[monthKey];
     globalData = newGlobalData;
-    saveGlobalData(monthKey);
+    persistMonth(monthKey);
   }, []);
 
   const getOvertimeForDate = React.useCallback((date: Date, type?: 'overtime' | 'leave'): OvertimeEntry | undefined => {
@@ -581,6 +629,7 @@ export const useOvertimeData = () => {
       const toRemove = keys.filter(key =>
         key.startsWith('mesai-data-') ||
         key.startsWith('mesai-corrupt-') ||
+        key === SAFETY_BACKUP_KEY ||
         key === 'quick-widget-pending' ||
         key === 'mesai-salary-settings-corrupt'
       );

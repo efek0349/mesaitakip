@@ -62,16 +62,24 @@ class ReminderPermissionsPlugin : Plugin() {
         openAppDetailsSettings(call)
     }
 
-    /** Kullanıcıyı pil optimizasyonu istisna isteği diyaloğuna götürür. */
+    /**
+     * Kullanıcıyı sistemin "Pil optimizasyonu" listesine götürür (Tüm uygulamalar →
+     * Mesai Takip → "Optimize etme").
+     *
+     * Eskiden ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS kullanılıyordu; bu tek dokunuşluk
+     * diyalog, manifestte REQUEST_IGNORE_BATTERY_OPTIMIZATIONS izni olmadan açılmıyor
+     * (sistem isteği sessizce yok sayıyor, istisna da fırlatmadığı için aşağıdaki yedek de
+     * devreye girmiyordu — buton "hiçbir şey yapmıyormuş" gibi görünüyordu). Bu izin ayrıca
+     * Google Play politikasında kısıtlı. İzin gerektirmeyen liste ekranı her durumda çalışır.
+     */
     @PluginMethod
     fun openBatteryOptimizationSettings(call: PluginCall) {
         try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:${context.packageName}")
-            }
+            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             call.resolve()
         } catch (e: Exception) {
+            // Bazı OEM'lerde bu ekran olmayabilir; uygulama ayrıntıları sayfasına düş.
             openAppDetailsSettings(call)
         }
     }

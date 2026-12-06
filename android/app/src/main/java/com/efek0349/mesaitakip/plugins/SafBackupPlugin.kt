@@ -57,11 +57,22 @@ class SafBackupPlugin : Plugin() {
             val uri = Uri.parse(treeUri)
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, flags)
-            call.resolve()
+            val ret = JSObject()
+            ret.put("persisted", true)
+            call.resolve(ret)
         } catch (e: Exception) {
-            // Bazı cihazlarda/URI türlerinde izin zaten kalıcıdır ve bu
-            // çağrı hata verebilir; bu durumda sessizce geç, kritik değil.
-            call.resolve()
+            // Bazı cihazlarda/URI türlerinde izin zaten kalıcıdır ve bu çağrı hata verebilir. Eskiden bu durum
+            // ne olursa olsun sessizce "başarılı" sayılıyordu; izin gerçekten kalıcı değilse otomatik yedekleme
+            // cihaz yeniden başlayınca sessizce çalışmaz olurdu. Şimdi gerçek durumu kontrol edip bildiriyoruz.
+            val uri = Uri.parse(treeUri)
+            val alreadyPersisted = try {
+                context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+            } catch (inner: Exception) {
+                false
+            }
+            val ret = JSObject()
+            ret.put("persisted", alreadyPersisted)
+            call.resolve(ret)
         }
     }
 
@@ -84,23 +95,45 @@ class SafBackupPlugin : Plugin() {
                 return
             }
 
-            // Aynı isimde dosya varsa üzerine yazmak için önce sil (createFile
-            // aynı isimde ikinci bir dosya oluşturursa "adı (1).json" gibi bir
-            // isim üretebilir, biz tam olarak istediğimiz ada yazmak istiyoruz).
-            dir.findFile(fileName)?.delete()
+            // Eskiden aynı adlı dosya ÖNCE siliniyor, sonra yazılıyordu: yazma yarıda kalırsa (disk dolu, kablo
+            // çekildi...) eski yedek gitmiş, yenisi yarım kalıyordu. Artık eski dosya, yenisi BAŞARIYLA yazılıp
+            // geri okunarak doğrulanana kadar yerinde durur.
+            val existing = dir.findFile(fileName)
+            val targetName = if (existing != null) {
+                fileName.removeSuffix(".json") + "-yeni-" + System.currentTimeMillis() + ".json"
+            } else {
+                fileName
+            }
 
-            val newFile = dir.createFile(mimeType, fileName)
+            val newFile = dir.createFile(mimeType, targetName)
                 ?: run { call.reject("Dosya oluşturulamadı."); return }
 
-            val out = context.contentResolver.openOutputStream(newFile.uri)
-                ?: run { call.reject("Dosyaya yazma akışı açılamadı."); return }
+            try {
+                val out = context.contentResolver.openOutputStream(newFile.uri)
+                    ?: throw java.io.IOException("Dosyaya yazma akışı açılamadı.")
+                out.use { stream ->
+                    OutputStreamWriter(stream, Charsets.UTF_8).use { writer -> writer.write(data) }
+                }
+                val readBack = context.contentResolver.openInputStream(newFile.uri)?.use { input ->
+                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
+                }
+                if (readBack != data) throw java.io.IOException("Yazılan dosya doğrulanamadı.")
+            } catch (e: Exception) {
+                newFile.delete() // yarım/bozuk dosyayı geride bırakma; eski dosyaya dokunulmadı
+                call.reject("Yedeklenirken hata oluştu: ${e.message}", e)
+                return
+            }
 
-            out.use { stream ->
-                OutputStreamWriter(stream, Charsets.UTF_8).use { writer -> writer.write(data) }
+            // Yeni dosya doğrulandı: şimdi eskisini sil ve yeniyi istenen ada getir. Yeniden adlandırma bazı
+            // sağlayıcılarda desteklenmez; olmazsa dosya "...-yeni-<zaman>.json" adıyla kalır (yine geçerli yedek).
+            var finalFile = newFile
+            if (existing != null) {
+                existing.delete()
+                if (newFile.renameTo(fileName)) finalFile = dir.findFile(fileName) ?: newFile
             }
 
             val ret = JSObject()
-            ret.put("uri", newFile.uri.toString())
+            ret.put("uri", finalFile.uri.toString())
             call.resolve(ret)
         } catch (e: Exception) {
             call.reject("Yedeklenirken hata oluştu: ${e.message}", e)

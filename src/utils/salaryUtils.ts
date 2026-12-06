@@ -29,7 +29,7 @@ export const calculateSeverancePay = (settings: SalarySettings, _monthSalary: Mo
   if (isNaN(start.getTime())) return null;
 
   const diffTime = Math.abs(end.getTime() - start.getTime());
-  const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const totalDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24))); // en az 1: aşağıdaki bölmeler 0'a bölmesin
   
   const years = Math.floor(totalDays / 365.25);
   const remainingDaysAfterYears = totalDays % 365.25;

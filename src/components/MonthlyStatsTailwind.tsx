@@ -218,39 +218,39 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
       </div>
 
       {/* Tabs */}
-      <div className="px-1 flex gap-3 mb-4">
+      <div className="px-1 flex gap-2 sm:gap-3 mb-4">
         <button 
           onClick={() => { setShowOvertimeDetails(!showOvertimeDetails); setShowSeveranceDetails(false); setShowLeaveHolidayDetails(false); }}
-          className={`flex-1 py-3 px-4 rounded-[20px] transition-all border-b-4 ${showOvertimeDetails ? 'bg-indigo-600 text-white border-indigo-900 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
+          className={`flex-1 min-w-0 py-3 px-2 sm:px-4 rounded-[20px] transition-all border-b-4 ${showOvertimeDetails ? 'bg-indigo-600 text-white border-indigo-900 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
         >
-          <div className="flex items-center gap-2">
-            <Clock size={16} />
-            <span className="text-[0.6875rem] font-black uppercase">Mesai Detay</span>
-            <ChevronDown size={14} className={`ml-auto transition-transform ${showOvertimeDetails ? 'rotate-180' : ''}`} />
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Clock size={16} className="shrink-0" />
+            <span className="text-[0.6875rem] font-black uppercase leading-tight min-w-0 text-left">Mesai Detay</span>
+            <ChevronDown size={14} className={`ml-auto shrink-0 hidden sm:block transition-transform ${showOvertimeDetails ? 'rotate-180' : ''}`} />
           </div>
         </button>
 
         {settings.showSeverancePay && severanceData?.eligible && (
           <button 
             onClick={() => { setShowSeveranceDetails(!showSeveranceDetails); setShowOvertimeDetails(false); setShowLeaveHolidayDetails(false); }}
-            className={`flex-1 py-3 px-4 rounded-[20px] transition-all border-b-4 ${showSeveranceDetails ? 'bg-emerald-600 text-white border-emerald-900 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
+            className={`flex-1 min-w-0 py-3 px-2 sm:px-4 rounded-[20px] transition-all border-b-4 ${showSeveranceDetails ? 'bg-emerald-600 text-white border-emerald-900 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
           >
-            <div className="flex items-center gap-2">
-              <Briefcase size={16} />
-              <span className="text-[0.6875rem] font-black uppercase">Kıdem Tazm.</span>
-              <ChevronDown size={14} className={`ml-auto transition-transform ${showSeveranceDetails ? 'rotate-180' : ''}`} />
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Briefcase size={16} className="shrink-0" />
+              <span className="text-[0.6875rem] font-black uppercase leading-tight min-w-0 text-left">Kıdem Tazm.</span>
+              <ChevronDown size={14} className={`ml-auto shrink-0 hidden sm:block transition-transform ${showSeveranceDetails ? 'rotate-180' : ''}`} />
             </div>
           </button>
         )}
 
         <button
           onClick={() => { setShowLeaveHolidayDetails(!showLeaveHolidayDetails); setShowOvertimeDetails(false); setShowSeveranceDetails(false); }}
-          className={`flex-1 py-3 px-4 rounded-[20px] transition-all border-b-4 ${showLeaveHolidayDetails ? 'bg-amber-500 text-white border-amber-800 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
+          className={`flex-1 min-w-0 py-3 px-2 sm:px-4 rounded-[20px] transition-all border-b-4 ${showLeaveHolidayDetails ? 'bg-amber-500 text-white border-amber-800 shadow-lg' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300 dark:border-gray-950'}`}
         >
-          <div className="flex items-center gap-2">
-            <Umbrella size={16} />
-            <span className="text-[0.6875rem] font-black uppercase">İzin & Tatil</span>
-            <ChevronDown size={14} className={`ml-auto transition-transform ${showLeaveHolidayDetails ? 'rotate-180' : ''}`} />
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Umbrella size={16} className="shrink-0" />
+            <span className="text-[0.6875rem] font-black uppercase leading-tight min-w-0 text-left">İzin & Tatil</span>
+            <ChevronDown size={14} className={`ml-auto shrink-0 hidden sm:block transition-transform ${showLeaveHolidayDetails ? 'rotate-180' : ''}`} />
           </div>
         </button>
       </div>

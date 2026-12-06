@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Settings, Share2, Trash2, AlertTriangle, MonitorSmartphone } from 'lucide-react';
+import { Download, Settings, Share2, Trash2, AlertTriangle, MonitorSmartphone, AppWindow } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 
 interface ActionIconsProps {
@@ -9,6 +9,7 @@ interface ActionIconsProps {
   onClearMonthlyStats: () => void;
   onOpenBilgi: () => void;
   onToggleWin95?: () => void;
+  onToggleWin11?: () => void;
   canShare: boolean;
   canClear: boolean;
   className?: string;
@@ -21,6 +22,7 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
   onClearMonthlyStats,
   onOpenBilgi,
   onToggleWin95,
+  onToggleWin11,
   canShare,
   canClear,
   className
@@ -33,17 +35,32 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
   return (
     <div className={`flex items-center justify-end gap-1.5 ${className}`}>      
 
-      {/* Win95 Modu — açılabilir retro görünüm */}
-      {onToggleWin95 && (
-        <button
-          onClick={onToggleWin95}
-          className={`${buttonClass} bg-gradient-to-br from-teal-500 to-teal-700 border-teal-900 text-white shadow-md`}
-          aria-label="Win95 Görünümünü Aç"
-          title="Win95 Görünümünü Aç"
-        >
-          <MonitorSmartphone className="w-4 h-4 relative z-10 group-hover:scale-110 transition-transform" />
-        </button>
-      )}
+      {/* Hızlı tema geçişleri — her ekran boyutunda ve yönde görünür. */}
+      <div className="flex items-center gap-1.5">
+        {/* Windows 11 Modu — Fluent görünüm */}
+        {onToggleWin11 && (
+          <button
+            onClick={onToggleWin11}
+            className={`${buttonClass} bg-gradient-to-br from-sky-400 to-blue-700 border-blue-900 text-white shadow-md`}
+            aria-label="Windows 11 Görünümünü Aç"
+            title="Windows 11 Görünümünü Aç"
+          >
+            <AppWindow className="w-4 h-4 relative z-10 group-hover:scale-110 transition-transform" />
+          </button>
+        )}
+
+        {/* Win95 Modu — açılabilir retro görünüm */}
+        {onToggleWin95 && (
+          <button
+            onClick={onToggleWin95}
+            className={`${buttonClass} bg-gradient-to-br from-teal-500 to-teal-700 border-teal-900 text-white shadow-md`}
+            aria-label="Win95 Görünümünü Aç"
+            title="Win95 Görünümünü Aç"
+          >
+            <MonitorSmartphone className="w-4 h-4 relative z-10 group-hover:scale-110 transition-transform" />
+          </button>
+        )}
+      </div>
 
       {/* Maaş Ayarları */}
       <button 

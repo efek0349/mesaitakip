@@ -65,8 +65,13 @@ object WorkEndReminderScheduler {
     }
 
     /**
-     * Bugünden başlayarak (en fazla MAX_DAYS_LOOKAHEAD gün ileriye kadar),
+     * DÜNDEN başlayarak (en fazla MAX_DAYS_LOOKAHEAD gün ileriye kadar),
      * hâlâ gelecekte olan ilk "hatırlatma anını" bulup alarmı kurar.
+     * Dünden başlanmasının sebebi: dün başlayıp bugün (gece yarısını aşarak)
+     * biten bir gece vardiyası sürerken alarm yeniden kurulursa (reboot,
+     * uygulama güncellemesi, ayar değişikliği) o sabahki hatırlatma
+     * kaybolmasın. Dünün vardiyası bugün bitmiyorsa tetik zamanı zaten
+     * geçmişte kalır ve aşağıdaki `after(now)` kontrolü onu eler.
      * Bulamazsa (örn. ayarlar eksik/geçersizse) alarmı iptal eder.
      */
     fun scheduleFromPrefs(context: Context): Long? {
@@ -75,7 +80,7 @@ object WorkEndReminderScheduler {
         val settings = readAppSettings(context) ?: run { cancel(context); return null }
         val now = Calendar.getInstance()
 
-        for (offset in 0..MAX_DAYS_LOOKAHEAD) {
+        for (offset in -1..MAX_DAYS_LOOKAHEAD) {
             val dayCal = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_MONTH, offset)
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)

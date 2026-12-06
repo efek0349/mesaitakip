@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle, Wallet } from 'lucide-react';
-import { ThemeSwitcher } from './ThemeSwitcher';
+import { AppearanceSwitcher } from './AppearanceSwitcher';
 import { FontSizeSwitcher } from './FontSizeSwitcher';
 import { APP_VERSION } from '../constants';
 import { TabButton } from './TabButton';
@@ -991,7 +991,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
               <section className="space-y-1.5">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Görünüm ve Kullanım</h3>
                 <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-4 shadow-xs">
-                  <ThemeSwitcher />
+                  <AppearanceSwitcher />
                   <FontSizeSwitcher />
                 </div>
               </section>

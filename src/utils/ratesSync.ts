@@ -1,4 +1,5 @@
 import { storage } from './storageUtils';
+import { isSaneRatesData } from './feedValidation';
 
 // rates.json — mesai-takip.github.io reposunda barındırılan, kıdem tavanı /
 // vergi dilimleri / asgari ücret gibi HER YIL (genelde Ocak ve Temmuz'da)
@@ -29,14 +30,8 @@ export interface OfficialRatesData {
 }
 
 function isValidRatesData(data: any): data is OfficialRatesData {
-  return (
-    data &&
-    typeof data.minimumWageGross === 'number' && data.minimumWageGross > 0 &&
-    typeof data.severanceCeiling === 'number' && data.severanceCeiling > 0 &&
-    Array.isArray(data.taxBrackets) && data.taxBrackets.length === 5 &&
-    data.taxBrackets.every((b: any) => typeof b?.rate === 'number' && b.rate > 0 && b.rate < 100) &&
-    data.taxBrackets.slice(0, 4).every((b: any) => typeof b?.limit === 'number' && b.limit > 0)
-  );
+  // Aralık/sıra kontrolleri feedValidation.isSaneRatesData içinde (1e300 gibi saçma değerler, sırasız dilimler reddedilir).
+  return isSaneRatesData(data);
 }
 
 /**

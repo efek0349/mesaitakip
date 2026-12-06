@@ -109,16 +109,22 @@ export async function pickBackupFolder(): Promise<{ success: boolean; message: s
 
       // SAF izninin uygulama yeniden başlatıldığında/telefon rebootunda
       // kaybolmamasını garanti altına al.
+      let persistWarning = '';
       try {
-        await SafBackup.persistPermission({ treeUri: result.path });
+        const persist = await SafBackup.persistPermission({ treeUri: result.path });
+        // Eskiden sonuç göz ardı ediliyordu: izin kalıcı değilse otomatik yedekleme telefon yeniden
+        // başlayınca SESSİZCE çalışmaz olurdu. Native taraf artık gerçek durumu bildiriyor.
+        if (persist && persist.persisted === false) {
+          persistWarning = ' Uyarı: klasör izni kalıcı olarak kaydedilemedi; telefon yeniden başlayınca otomatik yedekleme çalışmayabilir. Klasörü yeniden seçmeniz gerekebilir.';
+        }
       } catch {
-        // FilePicker zaten kalıcı izin veriyor olabilir; kritik değil.
+        // Eklenti yoksa/hata verirse (FilePicker zaten kalıcı izin veriyor olabilir) kritik değil.
       }
 
       await storage.set(FOLDER_PATH_KEY, result.path);
       await storage.set(FOLDER_NAME_KEY, folderName);
 
-      return { success: true, message: `"${folderName}" klasörü seçildi.`, folderName };
+      return { success: true, message: `"${folderName}" klasörü seçildi.${persistWarning}`, folderName };
     } catch (e: any) {
       const msg = e?.message || String(e);
       if (msg.includes('cancel') || msg.includes('Cancel')) {

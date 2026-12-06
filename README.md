@@ -49,6 +49,7 @@
 [*] MODULE_18: Mini Oyun Paketi - 2048, Sudoku & Kelime Bulmaca (offline).
 [*] MODULE_19: Bilgi & Duyurular - Uzaktan Markdown besleme (6 saat cache TTL).
 [*] MODULE_20: Windows Masaüstü Desteği - Tauri 2 Engine (.exe/.msi bundle).
+[*] MODULE_21: Windows 11 Teması - Fluent tasarım (görev çubuğu + Başlat menüsü), VARSAYILAN görünüm.
 
 ---
 
@@ -107,10 +108,21 @@ $ npx tauri build
 ---------------------
 [CORE]    : React 18 + TypeScript
 [STYLE]   : Tailwind CSS
-[THEME]   : @react95/core - Win95 Retro Tema Motoru
+[THEME]   : 3 Tema - Klasik (Tailwind), Windows 11 Fluent (VARSAYILAN), Windows 95 (@react95/core)
 [ICONS]   : Lucide React (Vector-only)
 [BRIDGE]  : Capacitor (Android Engine)
 [STORAGE] : @capacitor/preferences (Native persistent storage)
+
+---
+
+[THEME_ENGINE]
+--------------
+[01] KLASIK : Tailwind tabanlı modern arayüz (Klasik tema).
+[02] WIN11  : Fluent tasarım - tam genişlik görev çubuğu, sol hizalı Başlat menüsü,
+              yazılabilir arama kutusu ve "Bilgi ve Duyurular" düğmesi. (VARSAYILAN)
+[03] WIN95  : @react95/core retro arayüz; tema seçimi Başlat menüsünden yapılır.
+[!]  Yeni kurulumda varsayılan tema Windows 11'dir; seçim cihazda kalıcı saklanır.
+[!]  Uygulama (launcher) ikonu tüm temalarda sabittir (Win11/Fluent).
 
 ---
 

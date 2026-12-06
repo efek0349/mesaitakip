@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 ve altı (fullBackupContent): şifreli token dosyasını yedekten hariç tut. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="mesai_secure_tokens.xml" />
+</full-backup-content>

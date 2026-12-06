@@ -161,3 +161,35 @@ html.win95-mode .win95-taskbar-safe-area-filler {
   z-index: var(--r95-zIndex-taskbar);
   pointer-events: none;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   @react95/core 10.x UYUMLULUK DÜZELTMELERİ
+   ═══════════════════════════════════════════════════════════════════════════
+   Katman sırası index.html'deki satır içi <style> ile belirleniyor (@layer theme, base, react95, components).
+   Bu dosya KATMANSIZDIR; yani react95'in tüm katmanlı kurallarını yener. */
+
+/* (1) Başlat menüsü (List) çerçevesi: v10'da List'in `box-shadow: var(--r95-shadow-out)` kuralı
+   `react95.components` katmanında; ama katmansız bir sprinkles sınıfı (`box-shadow: var(--...)`,
+   değeri geçersiz) onu eziyor ve menü çerçevesiz kalıyor. 9.7.1'de iki kural da katmansızdı ve
+   kaynak sırası doğru sonucu veriyordu. Burada bevel'ı açıkça geri veriyoruz. */
+html.win95-mode ul[role="menu"] {
+  box-shadow: var(--r95-shadow-out);
+}
+
+/* (2) Başlat menüsü açıldığında v10 ilk öğeye otomatik odaklanıyor (klavye erişilebilirliği) ve onu
+   koyu mavi vurguluyor; 9.7.1'de böyle bir şey yoktu ve dokunmatik/fare ile açınca ilk öğe seçili gibi
+   görünüyor. Vurguyu yalnızca KLAVYE ile gezinirken (:focus-visible) bırakıyoruz. */
+html.win95-mode ul[role="menu"] > li[role="menuitem"]:focus:not(:focus-visible) {
+  background-color: transparent;
+  color: inherit;
+}
+
+/* (3) Ana pencere başlığı: react95 TitleBar, ikon ile başlık metnini boşluksuz
+   yan yana çiziyor; ikon değişince (Win95 piksel ikonu) metin ikona yapışık
+   görünüyordu. İkondan sonra küçük bir nefes payı bırakıyoruz. */
+html.win95-mode .win95-titlebar-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 6px;
+}

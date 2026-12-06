@@ -13,6 +13,8 @@ import { verifyHMAC, formatTurkishDate, parseDate } from '../utils/dateUtils';
 import { Holiday } from '../types/overtime';
 import { Dialog } from '@capacitor/dialog';
 import { Capacitor } from '@capacitor/core';
+import { describeBackup } from '../utils/importValidation';
+import { saveSafetyBackup, loadSafetyBackups } from '../utils/safetyBackup';
 
 export type BackupTab = 'cloud' | 'backup' | 'file' | 'tools' | 'holidays';
 
@@ -63,6 +65,60 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
 
   const today = React.useMemo(() => new Date(), []);
   const isWeb = Capacitor.getPlatform() === 'web';
+
+  // --- Güvenlik yedeği (içe aktarma öncesi otomatik anlık görüntü) ---
+  const [safetyBackups, setSafetyBackups] = useState<{ createdAt: string; entries: number }[]>([]);
+
+  const refreshSafetyBackup = useCallback(async () => {
+    const list = await loadSafetyBackups();
+    setSafetyBackups(list.map((b) => ({ createdAt: b.createdAt, entries: b.entries })));
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    queueMicrotask(() => { refreshSafetyBackup(); });
+  }, [isOpen, refreshSafetyBackup]);
+
+  /**
+   * Verilerin ÜZERİNE YAZAN her içe aktarma (dosya, metin, Drive, klasör, güvenlik yedeğine dönüş)
+   * buradan geçer: önce o anki veri + ayarlar güvenlik yedeğine alınır, sonra içe aktarılır.
+   * Geçersiz bir yedekte hiçbir şeye dokunulmaz (güvenlik yedeği de üzerine yazılmaz).
+   */
+  const importWithSafetyNet = useCallback(async (jsonData: string): Promise<boolean> => {
+    if (!describeBackup(jsonData)) return false;
+    const saved = await saveSafetyBackup(exportAllData(), 'before-import');
+    if (!saved) {
+      const { value } = await Dialog.confirm({
+        title: 'Güvenlik Yedeği Alınamadı',
+        message: 'Mevcut verilerinizin geçici yedeği kaydedilemedi (depolama dolu olabilir). Yine de devam edilsin mi? Mevcut verileriniz geri getirilemeyecek şekilde değişir.',
+        okButtonTitle: 'Yine de Devam Et',
+        cancelButtonTitle: 'Vazgeç'
+      });
+      if (!value) return false;
+    }
+    const ok = await importData(jsonData);
+    if (ok) await refreshSafetyBackup();
+    return ok;
+  }, [exportAllData, importData, refreshSafetyBackup]);
+
+  /**
+   * Dosya/metin içe aktarmadan önce kullanıcıya NE yükleneceğini gösterip onay ister.
+   * Geçersiz içerikte hata mesajını gösterir ve false döner.
+   */
+  const confirmImportFromSource = useCallback(async (jsonData: string, source: string, invalidText: string): Promise<boolean> => {
+    const summary = describeBackup(jsonData);
+    if (!summary) {
+      setMessage({ type: 'error', text: invalidText });
+      return false;
+    }
+    const { value } = await Dialog.confirm({
+      title: 'Yedekten Geri Yükle',
+      message: `${source} içinde ${summary.entries} kayıt (${summary.months} ay)${summary.hasSettings ? ' ve ayarlar' : ''} bulundu. Mevcut verileriniz bu yedekle DEĞİŞTİRİLECEK; işlemden önce şu anki verilerinizin otomatik bir güvenlik yedeği alınır.`,
+      okButtonTitle: 'Evet, Yükle',
+      cancelButtonTitle: 'Vazgeç'
+    });
+    return !!value;
+  }, []);
 
   const refreshBackupList = useCallback(async () => {
     setLoading(true);
@@ -193,7 +249,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     setLoading(true);
     try {
       const jsonData = await googleDriveService.downloadBackup(file.id);
-      if (jsonData && await importData(jsonData)) {
+      if (jsonData && await importWithSafetyNet(jsonData)) {
         await Dialog.alert({ title: 'Başarılı', message: 'Veriler geri yüklendi.', buttonTitle: 'Tamam' });
         window.location.reload();
       } else {
@@ -204,7 +260,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     } finally {
       setLoading(false);
     }
-  }, [googleUser, importData]);
+  }, [googleUser, importWithSafetyNet]);
 
   const handleDelete = useCallback(async (file: DriveFile) => {
     if (!googleUser) return;
@@ -267,7 +323,8 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
   const handleImportFromText = useCallback(async () => {
     if (!pasteText.trim()) return;
     try {
-      if (await importData(pasteText)) {
+      if (!(await confirmImportFromSource(pasteText, 'Yapıştırılan metin', 'Geçersiz veri.'))) return;
+      if (await importWithSafetyNet(pasteText)) {
         await Dialog.alert({ title: 'Başarılı', message: 'Yedek metinden yüklendi.', buttonTitle: 'Tamam' });
         window.location.reload();
       } else {
@@ -276,13 +333,14 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     } catch (error) {
       setMessage({ type: 'error', text: 'İçe aktarma hatası.' });
     }
-  }, [pasteText, importData]);
+  }, [pasteText, confirmImportFromSource, importWithSafetyNet]);
 
   const handleImportFromFile = useCallback(async () => {
     try {
       const data = await pickAndReadBackupFile();
       if (!data) return;
-      const success = await importData(data);
+      if (!(await confirmImportFromSource(data, 'Seçilen dosya', 'Geçersiz dosya içeriği.'))) return;
+      const success = await importWithSafetyNet(data);
       if (success) {
         await Dialog.alert({ title: 'Başarılı', message: 'Yedek dosyadan yüklendi.', buttonTitle: 'Tamam' });
         window.location.reload();
@@ -292,7 +350,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     } catch (err) {
       setMessage({ type: 'error', text: 'Dosya okuma hatası.' });
     }
-  }, [importData]);
+  }, [confirmImportFromSource, importWithSafetyNet]);
 
   const handlePickBackupFolder = useCallback(async () => {
     try {
@@ -353,7 +411,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     try {
       const jsonData = await restoreFromFolderBackup(name);
       if (jsonData) {
-        const success = await importData(jsonData);
+        const success = await importWithSafetyNet(jsonData);
         if (success) {
           await Dialog.alert({ title: 'Başarılı', message: 'Veriler klasördeki yedekten geri yüklendi.', buttonTitle: 'Tamam' });
           window.location.reload();
@@ -368,7 +426,7 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     } finally {
       setLoading(false);
     }
-  }, [restoreFromFolderBackup, importData]);
+  }, [restoreFromFolderBackup, importWithSafetyNet]);
 
   const handleDeleteFolderBackupFile = useCallback(async (name: string) => {
     const { value } = await Dialog.confirm({
@@ -478,6 +536,36 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     return { label, overdue };
   }, [now, settings.lastBackupDate, settings.autoBackupPeriod, settings.autoBackupEnabled]);
 
+  const handleRestoreSafetyBackup = useCallback(async (createdAt: string) => {
+    const backup = (await loadSafetyBackups()).find((b) => b.createdAt === createdAt);
+    if (!backup) {
+      await refreshSafetyBackup();
+      setMessage({ type: 'error', text: 'Güvenlik yedeği bulunamadı.' });
+      return;
+    }
+    const when = new Date(backup.createdAt).toLocaleString('tr-TR');
+    const { value } = await Dialog.confirm({
+      title: 'Önceki Verilere Dön',
+      message: `${when} tarihinde, bir geri yüklemeden hemen önce alınan güvenlik yedeği (${backup.entries} kayıt) yüklenecek. Şu anki verileriniz de aynı şekilde güvenlik yedeğine alınır; isterseniz tekrar geri dönebilirsiniz.`,
+      okButtonTitle: 'Evet, Dön',
+      cancelButtonTitle: 'Vazgeç'
+    });
+    if (!value) return;
+    setLoading(true);
+    try {
+      if (await importWithSafetyNet(backup.payload)) {
+        await Dialog.alert({ title: 'Başarılı', message: 'Önceki verileriniz geri yüklendi.', buttonTitle: 'Tamam' });
+        window.location.reload();
+      } else {
+        setMessage({ type: 'error', text: 'Güvenlik yedeği yüklenemedi.' });
+      }
+    } catch {
+      setMessage({ type: 'error', text: 'Geri dönüş sırasında hata oluştu.' });
+    } finally {
+      setLoading(false);
+    }
+  }, [importWithSafetyNet, refreshSafetyBackup]);
+
   return {
     isWeb, today,
     activeTab, setActiveTab,
@@ -502,6 +590,8 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
     handleExportCsv,
     handleImportFromText,
     handleImportFromFile,
+    safetyBackups,
+    handleRestoreSafetyBackup,
     // Yerel klasöre yedekleme (otomatik yedeklemenin artık dayandığı mekanizma)
     folderBackupSupported,
     backupFolderName,

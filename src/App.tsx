@@ -10,6 +10,9 @@ import { MonthlyStats } from './components/MonthlyStats';
 import { Toast } from './components/Toast';
 import { ActionIcons } from './components/ActionIcons';
 import { Win95Shell } from './components/win95/Win95Shell';
+import { Win11Shell } from './components/win11/Win11Shell';
+import { Settings as SettingsIcon } from 'lucide-react';
+import { getAppIconSrc } from './utils/appIcon';
 import { useOvertimeData } from './hooks/useOvertimeData';
 import { syncPendingWidgetEntries } from './hooks/useOvertimeData';
 import { useSalarySettings } from './hooks/useSalarySettings';
@@ -88,14 +91,14 @@ const App: React.FC = () => {
       setVisualProgress(prev => {
         if (prev < 90) {
           // Faster progress
-          return prev + Math.random() * 15;
+          return Math.min(100, prev + Math.random() * 15); // 100'ü aşmasın
         } else if (dataLoaded && salaryLoaded) {
           if (prev >= 100) {
             clearInterval(timer);
             setTimeout(() => setIsFullyReady(true), 100); // Shorter pause
             return 100;
           }
-          return prev + 20;
+          return Math.min(100, prev + 20); // 100'ü aşmasın: aşınca mavi dolgu çubuğun dışına taşıyordu
         }
         return prev;
       });
@@ -107,9 +110,18 @@ const App: React.FC = () => {
 
   const { getHoliday, allHolidays } = useHolidays(currentDate.getFullYear(), true);
   const updateInfo = useUpdateCheck();
-  // win95Enabled: Win95 görünümünün açık/kapalı olduğu kalıcı tercih.
-  // toggleWin95/setWin95: TaskBar'daki "Temayı Değiştir" öğesinden (Win95Shell) çağrılır.
-  const { win95Enabled, toggleWin95, setWin95 } = useTheme();
+  // uiTheme: 'modern' | 'win11' | 'win95' — tek kaynak (useTheme store).
+  // win95Enabled/win11Enabled geriye dönük uyumluluk için türetilmiş
+  // boolean'lar; mevcut bileşen yönlendirmeleri bunları kullanmaya devam eder.
+  const {
+    uiTheme,
+    win95Enabled,
+    win11Enabled,
+    toggleWin95,
+    toggleWin11,
+    setUiTheme,
+  } = useTheme();
+  const appIconSrc = getAppIconSrc(uiTheme);
   useAutoBackup();
 
   React.useEffect(() => {
@@ -395,7 +407,7 @@ const App: React.FC = () => {
           >
             <div className="flex flex-col items-center" style={{ gap: 16 }}>
               <img
-                src={`${import.meta.env.BASE_URL}app_icon.png`}
+                src={appIconSrc}
                 alt="App Icon"
                 style={{ width: 64, height: 64, objectFit: 'cover', imageRendering: 'pixelated' }}
               />
@@ -408,13 +420,35 @@ const App: React.FC = () => {
                     div'in width:100% vermesi yetmiyor, ProgressBar'a width
                     prop'u AYRICA verilmeli. Bu eksikti, bar her zaman 150px
                     kalıp 260px'lik pencerenin solunda duruyordu. */}
-                <ProgressBar percent={Math.round(visualProgress)} width="100%" />
+                <ProgressBar percent={Math.min(100, Math.max(0, Math.round(visualProgress)))} width="100%" />
               </div>
               <span style={{ fontSize: 11, textAlign: 'center' }}>
                 {visualProgress >= 100 ? 'Hazır!' : 'Veriler Yükleniyor...'}
               </span>
             </div>
           </Frame>
+        </div>
+      );
+    }
+
+    if (win11Enabled) {
+      return (
+        <div className="win11-desktop win11-splash" role="status" aria-live="polite">
+          <div className="win11-splash-card">
+            <img
+              src={appIconSrc}
+              alt="Mesai Takip"
+              className="win11-splash-icon"
+              draggable={false}
+            />
+            <span className="win11-splash-title">Mesai Takip</span>
+            <div className="win11-splash-progress">
+              <span style={{ width: `${Math.min(100, Math.max(0, visualProgress))}%` }} />
+            </div>
+            <span className="win11-splash-text">
+              {visualProgress >= 100 ? 'Hazır!' : 'Veriler Yükleniyor...'}
+            </span>
+          </div>
         </div>
       );
     }
@@ -426,7 +460,7 @@ const App: React.FC = () => {
             <div className="absolute inset-0 bg-blue-500 blur-2xl opacity-20 animate-pulse" />
             <div className="relative w-24 h-24 rounded-[28px] overflow-hidden shadow-2xl border-b-4 border-gray-200 dark:border-gray-800 bg-white p-1">
               <img
-                src={`${import.meta.env.BASE_URL}app_icon.png`}
+                src={appIconSrc}
                 alt="App Icon"
                 className="w-full h-full object-cover rounded-2xl"
               />
@@ -439,7 +473,7 @@ const App: React.FC = () => {
             <div className="w-full h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden shadow-inner border border-gray-300/20 dark:border-white/5">
               <div
                 className="h-full bg-gradient-to-r from-blue-400 via-blue-600 to-blue-400 rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${visualProgress}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, visualProgress))}%` }}
               />
             </div>
             <p className="text-[0.625rem] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest animate-pulse">
@@ -546,12 +580,14 @@ const App: React.FC = () => {
                     : 'Mesai Takip'
                 }
                 icon={
-                  <img
-                    src={`${import.meta.env.BASE_URL}app_icon.png`}
-                    alt=""
-                    className="w-4 h-4"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
+                  <span className="win95-titlebar-icon">
+                    <img
+                      src={appIconSrc}
+                      alt=""
+                      className="w-4 h-4"
+                      style={{ imageRendering: 'pixelated' }}
+                    />
+                  </span>
                 }
               />
             </div>
@@ -684,9 +720,97 @@ const App: React.FC = () => {
             onOpenAbout={() => setIsAboutModalOpen(true)}
             canShare={hasData}
             canClear={hasData}
-            onTurnOffWin95={() => setWin95(false)}
+            uiTheme={uiTheme}
+            onSetUiTheme={setUiTheme}
           />
         </div>
+      </div>
+    );
+  }
+
+  // ─── WINDOWS 11 (FLUENT) GÖRÜNÜMÜ ──────────────────────────────────────────
+  if (win11Enabled) {
+    const displayName = `${settings.firstName} ${settings.lastName}`.trim() || 'Mesai Takip';
+
+    return (
+      <div className="win11-desktop h-screen-dynamic">
+        <div className="win11-window-wrap">
+          <div className="win11-window">
+            {/* Fluent başlık çubuğu — gerçek eylemler Ayarlar düğmesinde ve
+                görev çubuğunda. Süsleme amaçlı pencere düğmeleri kaldırıldı. */}
+            <header className="win11-titlebar">
+              <img
+                src={getAppIconSrc('win11')}
+                alt=""
+                className="win11-titlebar-icon"
+                draggable={false}
+              />
+              <span className="win11-titlebar-title">
+                {displayName === 'Mesai Takip' ? 'Mesai Takip' : `Mesai Takip — ${displayName}`}
+              </span>
+              <span className="win11-titlebar-spacer" />
+              <button
+                type="button"
+                className="win11-titlebar-button"
+                onClick={handleOpenSettings}
+                aria-label="Ayarlar"
+                title="Ayarlar"
+              >
+                <SettingsIcon aria-hidden="true" />
+              </button>
+            </header>
+
+            <div className="win11-window-body">
+              <div
+                ref={setCalendarFitBounds}
+                className="win11-window-content flex-col landscape:flex-row"
+              >
+                <div
+                  ref={calendarFitOuterRef}
+                  style={{ height: calendarFitOuterHeight ?? undefined, overflow: 'hidden' }}
+                  className="flex-shrink-0 landscape:basis-1/2"
+                >
+                  <div
+                    ref={calendarFitInnerRef}
+                    style={{ transform: `scale(${calendarFitScale})`, transformOrigin: 'top center' }}
+                  >
+                    <Calendar
+                      currentDate={currentDate}
+                      onDateChange={handleDateChange}
+                      onDateClick={handleDateClick}
+                      win95Enabled={false}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex-1 min-h-0 landscape:basis-1/2 overflow-y-auto">
+                  <MonthlyStats
+                    currentDate={currentDate}
+                    onOpenSettings={handleOpenSettings}
+                    onOpenDataBackup={handleOpenDataBackup}
+                    win95Enabled={false}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {sharedModals}
+
+        <Win11Shell
+          onOpenDataBackup={handleOpenDataBackup}
+          onOpenSettings={handleOpenSettings}
+          onShareMonthlyStats={handleShareMonthlyStats}
+          onClearMonthlyStats={handleClearMonthlyStats}
+          onOpenBilgi={() => setIsBilgiOpen(true)}
+          onOpenAbout={() => setIsAboutModalOpen(true)}
+          canShare={hasData}
+          canClear={hasData}
+          uiTheme={uiTheme}
+          onSetUiTheme={setUiTheme}
+          userLabel={displayName}
+        />
       </div>
     );
   }
@@ -708,14 +832,14 @@ const App: React.FC = () => {
                 aria-label="Hakkında"
               >
                 <img
-                  src={`${import.meta.env.BASE_URL}app_icon.png`}
+                  src={appIconSrc}
                   alt="App Icon"
                   className="w-full h-full object-cover"
                 />
               </button>
 
               {(settings.firstName || settings.lastName) && (
-                <div className="flex flex-col justify-center min-w-0 pr-1">
+                <div className="hidden min-[360px]:flex flex-col justify-center min-w-0 pr-1">
                   <span className="text-[0.5625rem] font-bold text-gray-800 dark:text-gray-200 leading-tight truncate">
                     {settings.firstName}
                   </span>
@@ -734,6 +858,7 @@ const App: React.FC = () => {
               onClearMonthlyStats={handleClearMonthlyStats}
               onOpenBilgi={() => setIsBilgiOpen(true)}
               onToggleWin95={toggleWin95}
+              onToggleWin11={toggleWin11}
               canShare={hasData}
               canClear={hasData}
               className="flex-shrink-0"

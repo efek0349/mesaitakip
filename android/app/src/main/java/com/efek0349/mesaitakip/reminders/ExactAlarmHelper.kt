@@ -28,9 +28,14 @@ object ExactAlarmHelper {
      */
     fun schedule(alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
         if (canScheduleExact(alarmManager)) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-        } else {
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            try {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                return
+            } catch (e: SecurityException) {
+                // İzin, canScheduleExactAlarms() kontrolü ile çağrı arasında geri alınmış olabilir.
+                // Alarm HİÇ kurulmamış olmasın: izin gerektirmeyen inexact alarm'a düş.
+            }
         }
+        alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
     }
 }

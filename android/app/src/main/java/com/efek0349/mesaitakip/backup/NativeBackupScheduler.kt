@@ -21,14 +21,16 @@ import java.util.concurrent.TimeUnit
 object NativeBackupScheduler {
     private const val UNIQUE_WORK_NAME = "mesai_native_backup"
 
-    private fun intervalDaysFor(period: String): Long = when (period) {
-        "daily" -> 1L
-        "monthly" -> 30L
-        else -> 7L // weekly / bilinmeyen değer
-    }
+    /**
+     * WorkManager HER GÜN uyanır; yedeğin gerçekten gerekip gerekmediğine (günlük/haftalık/aylık) worker kendi
+     * içinde karar verir (NativeBackupWorker.performBackup). Eskiden WorkManager periyodu 7/30 gün seçiliydi ve
+     * worker ayrıca kendi gün kontrolünü yapıyordu: bir çalışma gecikirse (pil kısıtı, Doze) sonraki tetik
+     * sınırın altında kalıp atlanıyor, yedek aralığı beklenenden uzuyordu.
+     */
+    private const val CHECK_INTERVAL_DAYS = 1L
 
-    private fun buildRequest(period: String) =
-        PeriodicWorkRequestBuilder<NativeBackupWorker>(intervalDaysFor(period), TimeUnit.DAYS)
+    private fun buildRequest() =
+        PeriodicWorkRequestBuilder<NativeBackupWorker>(CHECK_INTERVAL_DAYS, TimeUnit.DAYS)
             .setConstraints(
                 // İnternet gerekmiyor (yerel klasöre yazıyoruz) ama pil çok
                 // düşükken çalışmasın diye hafif bir kısıt koyuyoruz.
@@ -43,6 +45,7 @@ object NativeBackupScheduler {
      * aralığı hemen uygular, değişmemişse var olan işi gereksiz sıfırlamaz
      * (WorkManager UPDATE zaten idempotent).
      */
+    @Suppress("UNUSED_PARAMETER") // period artık worker içinde okunuyor; imza JS eklentisiyle uyumlu kalsın
     fun apply(context: Context, enabled: Boolean, period: String) {
         if (!enabled) {
             cancel(context)
@@ -51,7 +54,7 @@ object NativeBackupScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             UNIQUE_WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
-            buildRequest(period)
+            buildRequest()
         )
     }
 

@@ -18,8 +18,11 @@ export interface SafBackupFile {
 
 export interface SafBackupPlugin {
   /** Klasör seçildiğinde bir kez çağrılır, izni kalıcı hale getirir. */
-  persistPermission(options: { treeUri: string }): Promise<void>;
-  /** jsonData'yı seçili klasöre fileName adıyla yazar (varsa üzerine yazar). */
+  persistPermission(options: { treeUri: string }): Promise<{ persisted: boolean }>;
+  /**
+   * jsonData'yı seçili klasöre fileName adıyla yazar. Aynı adlı dosya varsa ESKİSİ, yenisi başarıyla yazılıp geri okunarak
+   * doğrulanana kadar silinmez (yarıda kalan yazma eski yedeği yok etmesin).
+   */
   writeFile(options: {
     treeUri: string;
     fileName: string;

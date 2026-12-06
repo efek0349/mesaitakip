@@ -5,6 +5,7 @@ import { getMonthKey, isSaturdayWorkday, getDateKey, getShiftSettingsForDatePure
 import { sanitizeAdvanceHistory } from '../utils/advanceUtils';
 import { applyAttachmentChange, getAttachmentForMonth, sanitizeAttachmentHistory } from '../utils/attachmentUtils';
 import { storage } from '../utils/storageUtils';
+import { sanitizeImportedSettings } from '../utils/importValidation';
 import { WidgetUpdate } from '../utils/widgetUpdate';
 import { syncSalaryReminder } from '../utils/salaryReminder';
 import { syncWorkEndReminder } from '../utils/workEndReminder';
@@ -412,10 +413,21 @@ export const useSalarySettings = () => {
   }, [getShiftSettingsForDate]);
 
   const importSettings = React.useCallback((newSettings: SalarySettings) => {
+    // Dışarıdan gelen ayarlar alan alan doğrulanır: türü/aralığı yanlış değerler atılır (mevcut değer
+    // kalır), bilinmeyen alanlar alınmaz. Böylece bozuk bir yedek ayarları kalıcı olarak bozup
+    // uygulamayı açılmaz hâle getiremez (bkz. importValidation.sanitizeImportedSettings).
+    const { settings: clean, rejectedKeys, ignoredKeys } = sanitizeImportedSettings(newSettings);
+    if (rejectedKeys.length > 0 || ignoredKeys.length > 0) {
+      console.warn('İçe aktarılan ayarlarda atlanan alanlar:', { rejectedKeys, ignoredKeys });
+    }
     globalSettings = { 
       ...settings, 
-      ...newSettings, 
-      salaryHistory: { ...(settings.salaryHistory || {}), ...(newSettings.salaryHistory || {}) },
+      ...(clean as Partial<SalarySettings>), 
+      // Maaş geçmişi yedekten aynen alınır: kayıtlar da yedekle tamamen değiştiği için eski ve yeni
+      // maaş geçmişi karışmasın. Eski yedeklerde bu alan yoksa mevcut geçmiş korunur.
+      salaryHistory: clean.salaryHistory !== undefined
+        ? (clean.salaryHistory as SalarySettings['salaryHistory'])
+        : settings.salaryHistory,
       // Haciz geçmişi yedekten aynen alınır (genel haciz alanlarıyla tutarlı kalsın); eski yedeklerde yoksa boş.
       attachmentHistory: sanitizeAttachmentHistory(newSettings.attachmentHistory),
       // Yedekte avans bilgisi varsa (ve geçerliyse) onu al; eski yedeklerde yoksa mevcut avanslar korunur.

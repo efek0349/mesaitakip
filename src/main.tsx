@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 // React95 (Win95 teması) — sıra önemli:
 // 1) index.css (Tailwind) — base reset
@@ -13,6 +14,10 @@ import './index.css';
 import '@react95/core/GlobalStyle';
 import '@react95/core/themes/win95.css';
 import './win95-overrides.css';
+// Windows 11 (Fluent) katmanı — yalnızca <html class="win11-mode"> iken etkili.
+// win95-overrides.css'ten SONRA gelir; böylece iki tema aynı anda sınıf
+// taşısa bile (geçiş anında) Win11 kuralları en son sözü söyler.
+import './win11-overrides.css';
 import { initializeViewportHandler } from './utils/androidUtils';
 
 const rootElement = document.getElementById('root');
@@ -45,6 +50,8 @@ if ('serviceWorker' in navigator && !(window as any).Capacitor?.isNativePlatform
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );

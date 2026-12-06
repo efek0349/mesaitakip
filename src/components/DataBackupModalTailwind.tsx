@@ -47,6 +47,8 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
     handleExportCsv,
     handleImportFromText,
     handleImportFromFile,
+    safetyBackups,
+    handleRestoreSafetyBackup,
     folderBackupSupported,
     backupFolderName,
     folderBackups,
@@ -907,6 +909,24 @@ export const DataBackupModalTailwind: React.FC<DataBackupModalTailwindProps> = (
                 </div>
 
 
+
+                {/* Güvenlik yedekleri: geri yüklemelerden hemen önceki veriler (en son 3) */}
+                {safetyBackups.length > 0 && (
+                  <div className="bg-amber-50/60 dark:bg-amber-900/10 rounded-2xl border border-amber-200/60 dark:border-amber-900/30 p-4 space-y-3">
+                    <p className="text-[0.6875rem] text-amber-800 dark:text-amber-300 font-bold leading-relaxed">
+                      Geri yüklemeden önce o anki verileriniz otomatik saklandı. Yanlış dosya yüklediyseniz önceki bir duruma dönebilirsiniz.
+                    </p>
+                    {safetyBackups.map((b) => (
+                      <button
+                        key={b.createdAt}
+                        onClick={() => handleRestoreSafetyBackup(b.createdAt)}
+                        className="w-full py-3 px-3 rounded-xl bg-amber-500 text-white font-black text-[0.6875rem] tracking-wide active:scale-[0.98] transition-transform"
+                      >
+                        {new Date(b.createdAt).toLocaleString('tr-TR')} · {b.entries} kayıt — bu duruma dön
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Sıfırlama */}
 

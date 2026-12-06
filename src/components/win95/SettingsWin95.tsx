@@ -864,7 +864,7 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>GÖRÜNÜM VE KULLANIM</div>
                 <Win95ThemeSwitcher />
                 <p style={{ fontSize: '0.5rem', marginTop: 6, opacity: 0.7 }}>
-                  Win95 görünümünü kapatmak için Başlat menüsündeki "Görünüm" seçeneğini kullanın.
+                  Win95 görünümünden çıkmak için yukarıdaki tema seçeneklerini veya Başlat menüsündeki "Temayı Değiştir" öğesini kullanın.
                 </p>
               </Frame>
 
@@ -1039,7 +1039,8 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
  * Win95ThemeSwitcher — Win95 modundaki "Görünüm ve Kullanım" kontrolleri.
  * NOT: Win95 Koyu varyantı kaldırıldı (bkz. win95-overrides.css) — Win95
  * modu artık her zaman klasik/açık renklerle görünür, tema değiştirilemez.
- * Burada yalnızca yazı tipi (Klasik/Okunaklı) ve yazı boyutu ayarları var.
+ * Burada tema (Klasik / Win11 / Win95), yazı tipi (Klasik/Okunaklı) ve yazı
+ * boyutu ayarları var.
  *
  * YAZI BOYUTU: eskiden 4 ayrı buton (KÜÇÜK/NORMAL/BÜYÜK/ÇOK BÜYÜK) grid'iydi.
  * Bunun yerine react95'in gerçek Win95 Kontrol Paneli'ndeki (örn. "Fare Hızı",
@@ -1049,7 +1050,13 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
  * etiket olarak gösteriliyor.
  */
 const Win95ThemeSwitcher: React.FC = () => {
-  const { win95Font, setWin95Font, fontScale, setFontScale } = useTheme();
+  const { uiTheme, setUiTheme, win95Font, setWin95Font, fontScale, setFontScale } = useTheme();
+
+  const THEME_CHOICES: Array<{ id: typeof uiTheme; label: string }> = [
+    { id: 'modern', label: 'KLASİK' },
+    { id: 'win11', label: 'WIN11' },
+    { id: 'win95', label: 'WIN95' },
+  ];
 
   const FONT_SCALE_ORDER: FontScale[] = ['small', 'medium', 'large', 'xlarge'];
   const FONT_SCALE_LABELS: Record<FontScale, string> = {
@@ -1062,7 +1069,24 @@ const Win95ThemeSwitcher: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ fontSize: '0.5rem', fontWeight: 700, opacity: 0.8 }}>YAZI TİPİ</div>
+      <div style={{ fontSize: '0.5rem', fontWeight: 700, opacity: 0.8 }}>TEMA</div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {THEME_CHOICES.map((choice) => (
+          <Button
+            key={choice.id}
+            onClick={() => setUiTheme(choice.id)}
+            style={{
+              flex: 1, fontSize: '0.5625rem', padding: '6px 2px',
+              backgroundColor: uiTheme === choice.id ? '#000e7a' : undefined,
+              color: uiTheme === choice.id ? '#ffffff' : '#1a1a1a',
+            }}
+          >
+            {choice.label}
+          </Button>
+        ))}
+      </div>
+
+      <div style={{ fontSize: '0.5rem', fontWeight: 700, opacity: 0.8, marginTop: 4 }}>YAZI TİPİ</div>
       <div style={{ display: 'flex', gap: 4 }}>
         <Button
           onClick={() => setWin95Font('pixel')}

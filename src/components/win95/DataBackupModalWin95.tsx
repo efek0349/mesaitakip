@@ -57,6 +57,8 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
     handleExportCsv,
     handleImportFromText,
     handleImportFromFile,
+    safetyBackups,
+    handleRestoreSafetyBackup,
     folderBackupSupported,
     backupFolderName,
     folderBackups,
@@ -86,7 +88,7 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
   } = useDataBackupLogic(isOpen, currentDate);
 
   const handleSignOut = () => {
-    googleDriveService.signOut().then(() => setGoogleUser(null));
+    googleDriveService.disconnect().then(() => setGoogleUser(null));
   };
 
   const position = useModalCenterPosition(340);
@@ -400,6 +402,23 @@ export const DataBackupModalWin95: React.FC<DataBackupModalWin95Props> = ({ isOp
                   </div>
                 )}
               </Frame>
+
+              {safetyBackups.length > 0 && (
+                <Frame boxShadow="in" style={{ padding: 8 }}>
+                  <div style={{ fontSize: '0.5625rem', marginBottom: 6 }}>
+                    Geri yüklemeden önce verileriniz saklandı. Önceki bir duruma dönebilirsiniz:
+                  </div>
+                  {safetyBackups.map((b) => (
+                    <Button
+                      key={b.createdAt}
+                      onClick={() => handleRestoreSafetyBackup(b.createdAt)}
+                      style={{ width: '100%', fontSize: '0.5625rem', padding: '6px 0', marginBottom: 4 }}
+                    >
+                      ↶ {new Date(b.createdAt).toLocaleString('tr-TR')} · {b.entries} kayıt
+                    </Button>
+                  ))}
+                </Frame>
+              )}
 
               <Frame boxShadow="in" style={{ padding: 8 }}>
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 6, color: '#b91c1c' }}>TEHLİKELİ BÖLGE</div>

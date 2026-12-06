@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="tr">
   <head>
+    <meta charset="UTF-8" />
+
+    <!-- Clickjacking koruması: sayfa başka bir sitenin iframe'i içinde açılırsa gizle ve üst pencereyi bu sayfaya götür.
+         (GitHub Pages HTTP başlığı eklemeye izin vermediği için frame-ancestors/X-Frame-Options kullanılamıyor.) -->
+    <script>
+      if (window.top !== window.self) {
+        document.documentElement.style.display = 'none';
+        try { window.top.location = window.self.location; } catch (e) {}
+      }
+    </script>
+
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -18,8 +29,7 @@
       gtag('config', 'G-FDDVWMXF4F');
     </script>
 
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link id="app-favicon" rel="icon" type="image/png" href="/app_icon_win11.png" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -38,7 +48,7 @@
     <title>Mesai Takip</title>
     <meta name="google-site-verification" content="K6oo5kMRQybuegeYt7v7q3zademb9RNb3RiWl4dkaSA" />
 
-    <!-- Dark Mode Initial State Script -->
+    <!-- Tema / görünüm ilk durumu (React yüklenmeden önce, flaş önleme) -->
     <script>
       (function() {
         try {
@@ -46,20 +56,46 @@
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var theme = savedTheme || (prefersDark ? 'dark' : 'light');
 
-          if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
-            document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#3B82F6');
-            document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
+          var savedUiTheme = localStorage.getItem('uiTheme');
+          var legacyWin95 = localStorage.getItem('win95Enabled');
+          var uiTheme = (savedUiTheme === 'modern' || savedUiTheme === 'win11' || savedUiTheme === 'win95')
+            ? savedUiTheme
+            : (legacyWin95 === 'true' ? 'win95' : legacyWin95 === 'false' ? 'modern' : 'win11');
+
+          var root = document.documentElement;
+          var isWin95 = uiTheme === 'win95';
+          var isWin11 = uiTheme === 'win11';
+
+          root.classList.toggle('win95-mode', isWin95);
+          root.classList.toggle('win11-mode', isWin11);
+          root.dataset.uiTheme = uiTheme;
+
+          // Win95 her zaman klasik/açık görünür; koyu tercih saklanır.
+          var effectiveDark = theme === 'dark' && !isWin95;
+          root.classList.toggle('dark', effectiveDark);
+
+          var themeColor = isWin95 ? '#008080'
+            : (isWin11 ? (effectiveDark ? '#202020' : '#0067C0')
+            : (effectiveDark ? '#000000' : '#3B82F6'));
+
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor);
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', effectiveDark ? 'dark' : 'light');
+
+          var favicon = document.getElementById('app-favicon');
+          if (favicon) {
+            favicon.href = isWin95 ? '/app_icon_win95.png' : '/app_icon_win11.png';
           }
         } catch (e) {}
       })();
     </script>
 
     <style>
+      /* CSS katman sırası (belgedeki İLK stil: sıra bildirimi her zaman en önce görülmeli).
+         @react95/core 10 stillerini @layer react95 altına koyar. Vite, react95 CSS'ini içeren paylaşılan
+         bir parçayı index.css'ten ÖNCE yüklediği için, burada bildirilmezse react95 en düşük öncelikte
+         kalıp Tailwind preflight'ının sıfırlamasına (padding/border/arka plan) yenilir; Win95 teması bozulur.
+         Sıra: tema < Tailwind preflight < react95 < bileşenler. Katmansız kurallar hepsini yener. */
+      @layer theme, base, react95, components;
       :root { --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px); }
       html { background-color: #f3f4f6; }
       html.dark { background-color: #000000; }

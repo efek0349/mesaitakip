@@ -72,6 +72,15 @@ goto fail
 
 set CLASSPATH=%APP_HOME%\gradle\wrapper\gradle-wrapper.jar
 
+@rem On Windows the Java launcher cannot resolve an absolute -classpath
+@rem path that contains characters outside the system ANSI code page (for
+@rem example the Turkish dotless 'i' in 'Varsayilan Proje'). The wrapper jar
+@rem then looks missing and Java reports:
+@rem   ClassNotFoundException: org.gradle.wrapper.GradleWrapperMain
+@rem Fix: use the 8.3 short path (plain ASCII) of the jar. If short names
+@rem are disabled, the long path is returned and behavior is unchanged.
+for %%i in ("%APP_HOME%\gradle\wrapper\gradle-wrapper.jar") do set CLASSPATH=%%~sfi
+
 
 @rem Execute Gradle
 "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -classpath "%CLASSPATH%" org.gradle.wrapper.GradleWrapperMain %*

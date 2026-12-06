@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Paylaşım (Share) yalnızca uygulamanın kendi cache klasöründeki geçici dosyaları kullanıyor
+     (bkz. fileUtils.ts: Directory.Cache). Eskiden burada tüm harici depolamayı açan bir
+     <external-path path="."/> satırı da vardı; gerekmediği için kaldırıldı. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
 </paths>

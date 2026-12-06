@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -10,7 +13,7 @@
         android:theme="@style/AppTheme">
 
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
@@ -20,6 +23,11 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -33,11 +41,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.efek0349.mesaitakip" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
         </activity>
@@ -66,9 +69,12 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- exported=false: widget güncellemelerini sistem, "Ekle/+/-" düğmelerini ise
+             uygulamanın kendi PendingIntent'leri tetikler; başka uygulamalar widget'a
+             yayın gönderip mesai kaydı ekletemesin/sildirmesin. -->
         <receiver
             android:name=".widget.MesaiWidgetProvider"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -91,20 +97,25 @@
             android:name=".reminders.WorkEndReminderReceiver"
             android:exported="false" />
 
-        <!-- Cihaz yeniden başladığında (exact alarm'lar reboot'ta
-             sıfırlandığı için) hatırlatıcı hâlâ açıksa alarmı yeniden kurar. -->
+        <!-- Alarmlar reboot, uygulama güncellemesi ve saat/saat dilimi değişiminde silinir
+             veya kayar; hatırlatıcı hâlâ açıksa alarmı yeniden kurar. Exact alarm izni
+             değişince de (verilince exact'e yükseltmek için) tetiklenir.
+             exported=false: bu yayınları sistem gönderir, dış uygulamalar tetikleyemez. -->
         <receiver
             android:name=".reminders.BootReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
     </application>
 
     <!-- Permissions -->
-    <!-- For Android 13 (API 33) and higher (Granular media permissions) -->
     <!-- Widget'taki "Ekle" işleminden sonra kısa bilgilendirme göstermek için
          (Toast yerine, arka planda daha güvenilir çalışsın diye bildirim kullanılıyor) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -113,10 +124,17 @@
          geri kurabilmek için de RECEIVE_BOOT_COMPLETED gerekiyor. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
+    <!-- Dosya seçme ve yedek klasörü Storage Access Framework (SAF) ile çalışıyor; galeri/medya
+         veya genel depolama izni GEREKMİYOR. Kurulumda kullanıcıya "fotoğraf, video, ses"
+         izni gösterilmesin diye, eklentilerin manifestlerinden gelen kopyaları da dahil
+         olmak üzere birleşik manifestten çıkarılır (tools:node="remove").
+         DİKKAT: FilePicker.checkPermissions()/requestPermissions() çağrılırsa bu izinler
+         eksik olduğu için hata verir; kodda bilerek çağrılmıyor (bkz. fileUtils.ts). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
 </manifest>

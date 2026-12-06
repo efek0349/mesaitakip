@@ -8,6 +8,8 @@
 /* global RequestInit */
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { secureTokens } from './secureTokenStore';
+import { App } from '@capacitor/app';
 import { Dialog } from '@capacitor/dialog';
 
 // Platform tespiti
@@ -57,7 +59,14 @@ export interface DriveFile {
   createdTime: string;
 }
 
+// refresh() sonucu:
+//  ok      → yeni access token alındı
+//  invalid → Google refresh token'ı reddetti (invalid_grant) ya da hiç yok: oturum gerçekten düştü
+//  network → ağ yok / zaman aşımı / geçici sunucu hatası: token'lar KORUNMALI, sonra tekrar denenir
+type RefreshResult = 'ok' | 'invalid' | 'network';
+
 class GoogleDriveService {
+  private refreshInFlight: Promise<RefreshResult> | null = null;
   private accessToken: string | null = null;
   private user: GoogleUser | null = null;
   private expiresAt: number = 0;
@@ -82,7 +91,6 @@ class GoogleDriveService {
     if (this.listenersInitialized || !IS_NATIVE) return;
     this.listenersInitialized = true;
     try {
-      const { App } = await import('@capacitor/app');
       App.addListener('appUrlOpen', async (event) => {
         const url = new URL(event.url);
         const code = url.searchParams.get('code');
@@ -137,7 +145,7 @@ class GoogleDriveService {
     this.isProcessing = true;
 
     try {
-      const { value: verifier } = await Preferences.get({ key: CODE_VERIFIER_KEY });
+      const { value: verifier } = await secureTokens.get({ key: CODE_VERIFIER_KEY });
       if (!verifier) {
         this.isProcessing = false;
         return;
@@ -160,7 +168,7 @@ class GoogleDriveService {
       if (res.ok) {
         await this.saveTokens(data);
         await this.fetchUserInfo(data.access_token);
-        await Preferences.remove({ key: CODE_VERIFIER_KEY });
+        await secureTokens.remove({ key: CODE_VERIFIER_KEY });
 
         if (IS_NATIVE) {
           await Dialog.alert({ title: 'Başarılı', message: 'Google Drive bağlantısı kuruldu!' });
@@ -185,36 +193,73 @@ class GoogleDriveService {
     if (!data.access_token) return;
     this.accessToken = data.access_token;
     this.expiresAt = Date.now() + (Number(data.expires_in || 3600) * 1000);
-    await Preferences.set({ key: STORAGE_KEY, value: data.access_token });
+    await secureTokens.set({ key: STORAGE_KEY, value: data.access_token });
     await Preferences.set({ key: EXPIRES_AT_KEY, value: this.expiresAt.toString() });
     await Preferences.set({ key: EVER_CONNECTED_KEY, value: '1' });
     if (data.refresh_token) {
-      await Preferences.set({ key: REFRESH_TOKEN_KEY, value: data.refresh_token });
+      await secureTokens.set({ key: REFRESH_TOKEN_KEY, value: data.refresh_token });
     }
   }
 
-  private async refresh(): Promise<boolean> {
-    const { value: refresh } = await Preferences.get({ key: REFRESH_TOKEN_KEY });
-    if (!refresh) return false;
+  // Aynı anda birden fazla çağrı (init + apiRequest vb.) tek bir yenileme isteğini paylaşır.
+  private refresh(): Promise<RefreshResult> {
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.doRefresh().finally(() => {
+        this.refreshInFlight = null;
+      });
+    }
+    return this.refreshInFlight;
+  }
 
+  // NOT: Burada signOut() ÇAĞRILMAZ; karar çağıranda. Eskiden ağ hatası da "başarısız"
+  // sayılıp refresh token siliniyordu (internetsiz açılışta Drive oturumu düşüyordu).
+  private async doRefresh(): Promise<RefreshResult> {
+    const { value: refresh } = await secureTokens.get({ key: REFRESH_TOKEN_KEY });
+    if (!refresh) return 'invalid';
+
+    let res: Response;
     try {
-      const res = await this.exchangeToken({
+      res = await this.exchangeToken({
         client_id: CLIENT_ID,
         grant_type: 'refresh_token',
         refresh_token: refresh
       });
-
-      if (!res.ok) {
-        if (res.status === 400 || res.status === 401) await this.signOut();
-        return false;
-      }
-
-      const data = await res.json();
-      await this.saveTokens(data);
-      return true;
     } catch {
-      return false;
+      return 'network'; // çevrimdışı / DNS / zaman aşımı
     }
+
+    if (!res.ok) {
+      // Yalnızca Google açıkça refresh token'ı reddederse oturum düşmüş sayılır.
+      // 5xx, 429 veya başka bir 400 (örn. geçici/yanlış yapılandırma) token'ı silmemeli.
+      let errorCode = '';
+      try {
+        const body = await res.json();
+        errorCode = typeof body?.error === 'string' ? body.error : '';
+      } catch { /* gövde JSON değilse geçici hata say */ }
+      return errorCode === 'invalid_grant' ? 'invalid' : 'network';
+    }
+
+    try {
+      const data = await res.json();
+      if (!data?.access_token) return 'network';
+      await this.saveTokens(data);
+      return 'ok';
+    } catch {
+      return 'network';
+    }
+  }
+
+  // Çevrimdışı açılışta da arayüz "bağlı" görünsün diye son bilinen kullanıcıyı geri yükler.
+  private async restoreCachedUser(): Promise<GoogleUser | null> {
+    if (this.user) return this.user;
+    try {
+      const { value } = await Preferences.get({ key: USER_KEY });
+      if (value) {
+        const u = JSON.parse(value);
+        if (u && typeof u === 'object') this.user = u;
+      }
+    } catch { /* bozuk kayıt: yoksay */ }
+    return this.user;
   }
 
   async init(): Promise<GoogleUser | null> {
@@ -225,18 +270,24 @@ class GoogleDriveService {
         await this.initNativeListeners();
         await this.handleRedirect();
 
-        const { value: token }   = await Preferences.get({ key: STORAGE_KEY });
+        const { value: token }   = await secureTokens.get({ key: STORAGE_KEY });
         const { value: exp }     = await Preferences.get({ key: EXPIRES_AT_KEY });
         const { value: userStr } = await Preferences.get({ key: USER_KEY });
 
         if (!token || !exp) {
-          const { value: hasRefresh } = await Preferences.get({ key: REFRESH_TOKEN_KEY });
+          const { value: hasRefresh } = await secureTokens.get({ key: REFRESH_TOKEN_KEY });
           if (hasRefresh) {
-            const ok = await this.refresh();
-            if (ok && this.accessToken) {
+            const result = await this.refresh();
+            if (result === 'ok' && this.accessToken) {
               await this.fetchUserInfo(this.accessToken);
               return this.user;
             }
+            if (result === 'invalid') {
+              await this.signOut();
+              return null;
+            }
+            // 'network': token'lar korunur, son bilinen kullanıcı gösterilir.
+            return await this.restoreCachedUser();
           }
           return null;
         }
@@ -257,13 +308,17 @@ class GoogleDriveService {
         }
 
         if (Date.now() > this.expiresAt - 60000) {
-          const ok = await this.refresh();
-          if (ok && this.accessToken) {
+          const result = await this.refresh();
+          if (result === 'ok' && this.accessToken) {
             await this.fetchUserInfo(this.accessToken);
             return this.user;
           }
-          await this.signOut();
-          return null;
+          if (result === 'invalid') {
+            await this.signOut();
+            return null;
+          }
+          // 'network': oturumu düşürme; bir sonraki API çağrısında yeniden denenecek.
+          return this.user;
         }
 
         if (!this.user && this.accessToken) {
@@ -286,7 +341,7 @@ class GoogleDriveService {
 
     const verifier   = this.randomString(64);
     const challenge  = await this.sha256(verifier);
-    await Preferences.set({ key: CODE_VERIFIER_KEY, value: verifier });
+    await secureTokens.set({ key: CODE_VERIFIER_KEY, value: verifier });
 
     const params = new URLSearchParams({
       client_id:             CLIENT_ID,
@@ -321,10 +376,10 @@ class GoogleDriveService {
     this.accessToken = null;
     this.user        = null;
     this.expiresAt   = 0;
-    await Preferences.remove({ key: STORAGE_KEY });
-    await Preferences.remove({ key: REFRESH_TOKEN_KEY });
+    await secureTokens.remove({ key: STORAGE_KEY });
+    await secureTokens.remove({ key: REFRESH_TOKEN_KEY });
     await Preferences.remove({ key: USER_KEY });
-    await Preferences.remove({ key: CODE_VERIFIER_KEY });
+    await secureTokens.remove({ key: CODE_VERIFIER_KEY });
     await Preferences.remove({ key: EXPIRES_AT_KEY });
     // NOT: EVER_CONNECTED_KEY BİLEREK silinmiyor — bu fonksiyon hem
     // otomatik oturum-düşmesi hem manuel çıkışta kullanılıyor olabilir;
@@ -334,6 +389,28 @@ class GoogleDriveService {
 
   /** Kullanıcının kendi isteğiyle bağlantıyı TAMAMEN kesmesi (manuel "çıkış"). */
   async disconnect() {
+    // Google tarafında da token'ı iptal et (en iyi çaba). Yalnızca yerelde silmek, çalınmış bir token
+    // kopyasını Google'da geçerli bırakırdı. Ağ yoksa/başarısız olursa yerel çıkış yine yapılır.
+    try {
+      const { value: refresh } = await secureTokens.get({ key: REFRESH_TOKEN_KEY });
+      const token = refresh || this.accessToken;
+      if (token) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          await fetch('https://oauth2.googleapis.com/revoke', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ token }).toString(),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    } catch {
+      /* iptal edilemedi: yerel çıkışa devam */
+    }
     await this.signOut();
     await Preferences.remove({ key: EVER_CONNECTED_KEY });
   }
@@ -351,10 +428,13 @@ class GoogleDriveService {
 
   private async apiRequest(url: string, options: RequestInit = {}): Promise<Response> {
     if (!this.accessToken || Date.now() > this.expiresAt - 60000) {
-      const ok = await this.refresh();
-      if (!ok) {
+      const result = await this.refresh();
+      if (result === 'invalid') {
         await this.signOut();
         throw new Error('Oturum kapalı. Lütfen tekrar giriş yapın.');
+      }
+      if (result === 'network') {
+        throw new Error('İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.');
       }
     }
 
@@ -363,13 +443,15 @@ class GoogleDriveService {
     let res = await fetch(url, { ...options, headers });
 
     if (res.status === 401) {
-      const ok = await this.refresh();
-      if (ok) {
+      const result = await this.refresh();
+      if (result === 'ok') {
         headers.set('Authorization', `Bearer ${this.accessToken}`);
         res = await fetch(url, { ...options, headers });
-      } else {
+      } else if (result === 'invalid') {
         await this.signOut();
         throw new Error('Oturum süresi doldu. Lütfen tekrar giriş yapın.');
+      } else {
+        throw new Error('İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.');
       }
     }
 

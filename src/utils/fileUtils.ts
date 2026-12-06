@@ -165,6 +165,15 @@ export const saveBackupFile = async (data: string, filename: string): Promise<vo
   await shareFile(data, filename, 'Yedek Dosyasını Kaydet/Paylaş');
 };
 
+// FilePicker (readData: true) dosyayı base64 verir. atob() baytları Latin-1 karakter yapar,
+// UTF-8 çözmez; yedek ise UTF-8 yazıldığı için ş, ğ, ı, İ, ö, ü, ç bozuluyordu.
+// TextDecoder baytları doğru UTF-8 çözer (ve varsa BOM'u da atar).
+const decodeBase64Utf8 = (base64: string): string => {
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+};
+
 export const pickAndReadBackupFile = async (): Promise<string | null> => {
   if (Capacitor.isNativePlatform()) {
     try {
@@ -189,7 +198,7 @@ export const pickAndReadBackupFile = async (): Promise<string | null> => {
 
       if (file.data) {
         try {
-          return atob(file.data);
+          return decodeBase64Utf8(file.data);
         } catch (e) {
           // Eğer base64 değilse ve geçerli bir JSON string ise doğrudan döndür
           try {
