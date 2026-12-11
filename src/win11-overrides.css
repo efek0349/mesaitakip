@@ -25,7 +25,7 @@ html.win11-mode {
   --win11-border: rgba(0, 0, 0, 0.08);
   --win11-border-strong: rgba(0, 0, 0, 0.14);
   --win11-shadow: 0 18px 44px rgba(0, 20, 45, 0.26), 0 3px 10px rgba(0, 20, 45, 0.16);
-  --win11-taskbar-height: 48px;
+  --win11-taskbar-height: 42px;
   --win11-taskbar-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--nav-bar-height, 0px));
   color-scheme: light;
   background-color: #0b4a8f;
@@ -359,8 +359,8 @@ html.win11-mode .win11-taskbar-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 6px;
   color: var(--win11-text);
   transition: background-color 120ms ease, transform 120ms ease;
@@ -952,8 +952,8 @@ html.win11-mode .win11-titlebar button:focus-visible {
   }
 
   html.win11-mode .win11-taskbar-button {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   html.win11-mode .win11-taskbar-search {

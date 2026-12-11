@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { MonthlyStatsTailwind } from './MonthlyStatsTailwind';
-import { MonthlyStatsWin95 } from './win95/MonthlyStatsWin95';
+// Win95 varyantı LAZY: react95 JS+CSS'i yalnızca Win95 teması etkinken yüklensin
+// diye (ana pakete girmesin). Bkz. loadWin95Bundle.ts.
+const MonthlyStatsWin95 = lazy(() =>
+  import('./win95/MonthlyStatsWin95').then((m) => ({ default: m.MonthlyStatsWin95 })),
+);
 
 interface MonthlyStatsProps {
   currentDate: Date;
@@ -16,7 +20,11 @@ interface MonthlyStatsProps {
  */
 export const MonthlyStats: React.FC<MonthlyStatsProps> = ({ win95Enabled, ...props }) => {
   if (win95Enabled) {
-    return <MonthlyStatsWin95 {...props} />;
+    return (
+      <Suspense fallback={null}>
+        <MonthlyStatsWin95 {...props} />
+      </Suspense>
+    );
   }
   return <MonthlyStatsTailwind {...props} />;
 };

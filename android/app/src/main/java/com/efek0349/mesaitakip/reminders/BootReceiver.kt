@@ -3,6 +3,7 @@ package com.efek0349.mesaitakip.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.efek0349.mesaitakip.widget.MesaiWidgetProvider
 
 /**
  * AlarmManager alarmları şu durumlarda SİLİNİR ya da kayar; hatırlatıcılar hâlâ
@@ -32,6 +33,7 @@ class BootReceiver : BroadcastReceiver() {
     private fun reschedule(context: Context) {
         try { SalaryReminderScheduler.scheduleFromPrefs(context) } catch (e: Exception) { /* yut */ }
         try { WorkEndReminderScheduler.scheduleFromPrefs(context) } catch (e: Exception) { /* yut */ }
+        try { MesaiWidgetProvider.scheduleMidnightRefresh(context) } catch (e: Exception) { /* yut */ }
     }
 
     private companion object {

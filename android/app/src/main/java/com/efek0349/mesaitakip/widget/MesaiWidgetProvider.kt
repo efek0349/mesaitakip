@@ -1,10 +1,12 @@
 package com.efek0349.mesaitakip.widget
 
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -17,6 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToLong
 
@@ -59,9 +62,19 @@ class MesaiWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         refreshSummary(context)
+        // Ay/gün dönümünde özetin kendiliğinden yenilenmesi için gece yarısı alarmını (yeniden) kur.
+        scheduleMidnightRefresh(context)
         for (appWidgetId in appWidgetIds) {
             appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId))
         }
+    }
+
+    override fun onEnabled(context: Context) {
+        scheduleMidnightRefresh(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelMidnightRefresh(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -74,6 +87,14 @@ class MesaiWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Gece yarısı yenilemesi: "Bu Ay" özeti ay/gün dönümünde otomatik güncellenir. Eskiden yalnızca uygulama
+        // açılınca veya "Ekle"ye basılınca yenileniyordu; ayın 1'inde widget bir önceki ayın rakamını gösteriyordu.
+        if (intent.action == ACTION_MIDNIGHT_REFRESH) {
+            refreshAllWidgets(context)
+            scheduleMidnightRefresh(context)
+            return
+        }
+
         val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
 
         if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -91,6 +112,9 @@ class MesaiWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        const val ACTION_MIDNIGHT_REFRESH = "com.efek0349.mesaitakip.widget.ACTION_MIDNIGHT_REFRESH"
+        private const val REQUEST_MIDNIGHT_REFRESH = 9101
+
         private const val ACTION_INC_HOURS = "com.efek0349.mesaitakip.widget.ACTION_INC_HOURS"
         private const val ACTION_DEC_HOURS = "com.efek0349.mesaitakip.widget.ACTION_DEC_HOURS"
         private const val ACTION_INC_MINUTES = "com.efek0349.mesaitakip.widget.ACTION_INC_MINUTES"
@@ -196,6 +220,58 @@ class MesaiWidgetProvider : AppWidgetProvider() {
             refreshWidget(context, appWidgetId)
         }
 
+        private fun midnightPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MesaiWidgetProvider::class.java).setAction(ACTION_MIDNIGHT_REFRESH)
+            return PendingIntent.getBroadcast(
+                context,
+                REQUEST_MIDNIGHT_REFRESH,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        /** Ekranda widget yoksa alarmı iptal eder; varsa bir sonraki gece yarısından 30 sn sonrasına kurar (gün kesin değişmiş olsun). */
+        fun scheduleMidnightRefresh(context: Context) {
+            try {
+                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, MesaiWidgetProvider::class.java))
+                if (ids.isEmpty()) {
+                    alarmManager.cancel(midnightPendingIntent(context))
+                    return
+                }
+                val next = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 30)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                // Tam zamanlı olması gerekmiyor (izin istemez); sistem birkaç dakika geciktirse de sorun değil.
+                alarmManager.set(AlarmManager.RTC, next.timeInMillis, midnightPendingIntent(context))
+            } catch (e: Exception) {
+                // Alarm kurulamazsa widget yine çalışır; özet bir sonraki güncellemede yenilenir.
+            }
+        }
+
+        fun cancelMidnightRefresh(context: Context) {
+            try {
+                (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(midnightPendingIntent(context))
+            } catch (e: Exception) {
+                // yoksay
+            }
+        }
+
+        private fun refreshAllWidgets(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, MesaiWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            refreshSummary(context)
+            for (id in ids) {
+                manager.updateAppWidget(id, buildRemoteViews(context, id))
+            }
+        }
+
         private fun refreshWidget(context: Context, appWidgetId: Int) {
             AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId))
         }
@@ -222,7 +298,15 @@ class MesaiWidgetProvider : AppWidgetProvider() {
             // ay-verisi anahtarına yazmıyoruz, bkz. dosya başı açıklama.
             val appPrefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE)
             val existingRaw = appPrefs.getString("quick-widget-pending", null)
-            val pendingArray = if (existingRaw != null) JSONArray(existingRaw) else JSONArray()
+            // Kuyruk bozuksa (yarım yazılmış, elle değiştirilmiş...) JSONArray ayrıştırması İSTİSNA fırlatıp widget
+            // alıcısını çökertirdi (QuickOvertimeActivity bunu zaten koruyordu, widget korumuyordu). Bozuk içerik
+            // silinmez, ayrı bir anahtara yedeklenir; yeni kayıt temiz bir kuyrukla devam eder.
+            val pendingArray = try {
+                if (existingRaw != null) JSONArray(existingRaw) else JSONArray()
+            } catch (e: Exception) {
+                appPrefs.edit().putString("quick-widget-pending-corrupt", existingRaw).apply()
+                JSONArray()
+            }
             pendingArray.put(entry)
             appPrefs.edit().putString("quick-widget-pending", pendingArray.toString()).apply()
 

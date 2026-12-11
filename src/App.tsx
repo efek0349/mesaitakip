@@ -1,15 +1,11 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from 'react';
-import { MonthWarningModalWin95 } from './components/win95/MonthWarningModalWin95';
-import { EmptyDataNoticeWin95 } from './components/win95/EmptyDataNoticeWin95';
 import { EmptyDataNoticeTailwind } from './components/EmptyDataNoticeTailwind';
 import { useEmptyDataNotice } from './hooks/useEmptyDataNotice';
 import { useDepsChanged } from './hooks/useDepsChanged';
-import { Frame, TitleBar, ProgressBar } from '@react95/core';
 import { Calendar } from './components/Calendar';
 import { MonthlyStats } from './components/MonthlyStats';
 import { Toast } from './components/Toast';
 import { ActionIcons } from './components/ActionIcons';
-import { Win95Shell } from './components/win95/Win95Shell';
 import { Win11Shell } from './components/win11/Win11Shell';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { getAppIconSrc } from './utils/appIcon';
@@ -54,6 +50,11 @@ const AboutModal = lazy(() => import('./components/AboutModal').then(m => ({ def
 const DataBackupModal = lazy(() => import('./components/DataBackupModal').then(m => ({ default: m.DataBackupModal })));
 const UpdateModal = lazy(() => import('./components/UpdateModal').then(m => ({ default: m.UpdateModal })));
 const BilgiModal = lazy(() => import('./components/BilgiModal').then(m => ({ default: m.BilgiModal })));
+// Win95 arayüzü (React95 JS+CSS dahil) LAZY: varsayılan görünüm Windows 11 /
+// Klasik olduğundan ilk açılışta bu paket hiç indirilmez. Win95 seçilince
+// loadWin95Bundle() ile önden ısıtılır (bkz. main.tsx + useTheme.ts).
+const Win95Splash = lazy(() => import('./components/win95/Win95Splash').then(m => ({ default: m.Win95Splash })));
+const Win95App = lazy(() => import('./components/win95/Win95App').then(m => ({ default: m.Win95App })));
 
 const App: React.FC = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -398,36 +399,13 @@ const App: React.FC = () => {
   // veya orijinal Tailwind tasarımı (rounded ikon kutusu, gradient ilerleme çubuğu).
   if (!isFullyReady) {
     if (win95Enabled) {
+      // React95 splash'i LAZY yüklenir; fallback olarak düz Win95 masaüstü
+      // zemini gösterilir (win95-overrides.css ana pakette olduğundan bu zemin
+      // anında hazırdır). Paket main.tsx/useTheme ile önden ısıtılır.
       return (
-        <div className="win95-desktop fixed inset-0 flex items-center justify-center z-[9999]">
-          <Frame
-            className="win95-window-enter"
-            boxShadow="out"
-            style={{ width: 260, padding: '28px 24px' }}
-          >
-            <div className="flex flex-col items-center" style={{ gap: 16 }}>
-              <img
-                src={appIconSrc}
-                alt="App Icon"
-                style={{ width: 64, height: 64, objectFit: 'cover', imageRendering: 'pixelated' }}
-              />
-              <span style={{ fontSize: 15, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>
-                Mesai Takip
-              </span>
-              <div style={{ width: '100%' }}>
-                {/* ÖNEMLİ: ProgressBar'ın varsayılan genişliği 150px SABİT
-                    (React95'in kendi kaynak kodundan doğrulandı) — kapsayıcı
-                    div'in width:100% vermesi yetmiyor, ProgressBar'a width
-                    prop'u AYRICA verilmeli. Bu eksikti, bar her zaman 150px
-                    kalıp 260px'lik pencerenin solunda duruyordu. */}
-                <ProgressBar percent={Math.min(100, Math.max(0, Math.round(visualProgress)))} width="100%" />
-              </div>
-              <span style={{ fontSize: 11, textAlign: 'center' }}>
-                {visualProgress >= 100 ? 'Hazır!' : 'Veriler Yükleniyor...'}
-              </span>
-            </div>
-          </Frame>
-        </div>
+        <Suspense fallback={<div className="win95-desktop fixed inset-0 z-[9999]" />}>
+          <Win95Splash appIconSrc={appIconSrc} progress={visualProgress} />
+        </Suspense>
       );
     }
 
@@ -486,6 +464,10 @@ const App: React.FC = () => {
   }
 
   // ─── Ortak modaller (her iki temada da aynı, Suspense+Toast paylaşılır) ───
+  // Tema-bağımsız ortak modaller. Win95'e özel modaller (MonthWarning,
+  // EmptyDataNoticeWin95) artık Win95App içinde; Tailwind "boş veri" bildirimi
+  // ise Win11/Klasik dallarında render edilir. Böylece bu blok react95'e
+  // bağımlı olmaz ve ana pakette kalabilir.
   const sharedModals = (
     <>
       <Suspense fallback={null}>
@@ -514,19 +496,6 @@ const App: React.FC = () => {
           <BilgiModal isOpen={isBilgiOpen} onClose={handleCloseBilgi} win95Enabled={win95Enabled} />
         )}
       </Suspense>
-      {win95Enabled && monthWarningLabel !== null && (
-        <MonthWarningModalWin95
-          isOpen={true}
-          monthLabel={monthWarningLabel}
-          onConfirm={() => resolveMonthWarning(true)}
-          onCancel={() => resolveMonthWarning(false)}
-        />
-      )}
-      {emptyDataNotice.open && (
-        win95Enabled
-          ? <EmptyDataNoticeWin95 onConfirm={emptyDataNotice.dismiss} />
-          : <EmptyDataNoticeTailwind onConfirm={emptyDataNotice.dismiss} />
-      )}
       <Toast win95Enabled={win95Enabled} />
     </>
   );
@@ -534,197 +503,33 @@ const App: React.FC = () => {
   // ─── WIN95 GÖRÜNÜMÜ ────────────────────────────────────────────────────────
   if (win95Enabled) {
     return (
-      // ÖNEMLİ: position: 'relative' KASITLI eklendi. React95'in TaskBar'ı
-      // kendi içinde `position: fixed; bottom: 0px` kullanıyor (gerçek
-      // kaynak kodundan doğrulandı) — normalde bu, TaskBar'ı GERÇEK VIEWPORT
-      // tabanına sabitler, mobil tarayıcı/Android'in adres çubuğu, navigasyon
-      // çubuğu (gesture bar) gibi dinamik UI elemanlarıyla çakışabilir
-      //
-      // CSS'in temel kuralı: `position: fixed` bir element, en yakın
-      // "positioned" (static OLMAYAN position değerine sahip) ebeveynine
-      // göre konumlanır — eğer hiç yoksa viewport'a göre konumlanır. Bu
-      // dış div'e `position: relative` vererek, TaskBar'ın fixed
-      // davranışını GERÇEK VIEWPORT'TAN ALIP bu kapsayıcının sınırlarına
-      // (height: 100dvh, safe-area padding'leri dahil) bağlıyoruz. Artık
-      // TaskBar her zaman BU kapsayıcının en altında durur, Android'in
-      // navigasyon çubuğunun gerçek davranışından etkilenmez.
-      <div className="win95-desktop h-screen-dynamic flex flex-col" style={{ position: 'relative' }}>
-
-        {/* Ana Program Penceresi — eski header+içerik alanının Win95 karşılığı.
-            pt-[env(safe-area-inset-top)] mobil çentik/status bar payı için korunuyor. */}
-        <div
-          className="flex-1 overflow-hidden flex flex-col min-h-0 p-1"
-          style={{ paddingTop: 'max(4px, env(safe-area-inset-top))' }}
-        >
-          {/* ÖNEMLİ: Frame'in kendi CSS sprinkle sistemi `display` özelliğini
-              bir custom property üzerinden kontrol ediyor — Tailwind'in
-              `flex flex-col` class'ları Frame'e doğrudan verildiğinde CSS
-              yükleme sırasına bağlı olarak ezilebiliyordu, bu da Frame'in
-              içeriğinin (TitleBar + scroll alanı) flex değil normal blok
-              akışında dizilmesine, ve içeriğin SINIRSIZ BÜYÜMESİNE yol
-              açıyordu (TaskBar'ı ekran dışına itiyordu). Çözüm: Frame'i
-              SADECE görsel kabuk (kenarlık/gölge) olarak kullanıp, gerçek
-              flex/overflow kontrolünü native div'lere veriyoruz — Frame'in
-              kendi layout davranışına hiç güvenmiyoruz. */}
-          <Frame
-            boxShadow="out"
-            bgColor="material"
-            className="win95-window-enter"
-            style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}
-          >
-            <div style={{ flexShrink: 0 }}>
-              <TitleBar
-                title={
-                  (settings.firstName || settings.lastName)
-                    ? `Mesai Takip — ${settings.firstName} ${settings.lastName}`.trim()
-                    : 'Mesai Takip'
-                }
-                icon={
-                  <span className="win95-titlebar-icon">
-                    <img
-                      src={appIconSrc}
-                      alt=""
-                      className="w-4 h-4"
-                      style={{ imageRendering: 'pixelated' }}
-                    />
-                  </span>
-                }
-              />
-            </div>
-
-            {/* İçerik alanı — explicit arka plan rengi (#c3c7cb, Win95'in
-                klasik pencere gövdesi grisi) ki Calendar/MonthlyStats kendi
-                arka planlarını taşımadan bu zemin üzerinde doğru görünsün.
-                flexBasis: 0 ÖNEMLİ — flex-grow'un doğru hesaplanması için
-                (içerik boyutuna göre değil, kalan alana göre büyüsün).
-                ÖNEMLİ: Bu div artık KENDİSİ scroll OLMUYOR (eskiden
-                overflowY: 'auto' idi) — Takvim böylece kayan alanın
-                DIŞINDA kalıyor, "sticky" pozisyonlamaya bağımlı olmadan
-                gerçek anlamda sabit duruyor. Kayan TEK alan aşağıdaki
-                Ay Özetleri sütunu. */}
-            <div
-              ref={setCalendarFitBounds}
-              style={{
-                flex: '1 1 0',
-                minHeight: 0,
-                padding: 8,
-                backgroundColor: '#c3c7cb',
-              }}
-              className="flex flex-col landscape:flex-row gap-3 overflow-hidden"
-            >
-              {/* Takvim: SABİT — kaymaz, scrollbar açmaz. Kapladığı GERÇEK
-                  alana (yukarıdaki `calendarFitBounds` ile JS ile
-                  ölçülüyor: portrait'te bu alanın %56'sı, landscape'te
-                  sütunun tam yüksekliği) sığmıyorsa `useAutoFitScale` ile
-                  görsel olarak KÜÇÜLTÜLÜR (asla büyütülmez, asla scroll
-                  etmez). */}
-              <div
-                ref={calendarFitOuterRef}
-                style={{ height: calendarFitOuterHeight ?? undefined, overflow: 'hidden' }}
-                className="flex-shrink-0 landscape:basis-1/2"
-              >
-                <div
-                  ref={calendarFitInnerRef}
-                  style={{ transform: `scale(${calendarFitScale})`, transformOrigin: 'top center' }}
-                >
-                  <Calendar
-                    currentDate={currentDate}
-                    onDateChange={handleDateChange}
-                    onDateClick={handleDateClick}
-                    win95Enabled={true}
-                  />
-                </div>
-              </div>
-              {/* Ay Özetleri: TEK kayan alan — kıdem/mesai/izin detayları
-                  açıldığında sadece burası uzar ve kayar, Takvim etkilenmez. */}
-              <div className="flex-1 min-h-0 landscape:basis-1/2 overflow-y-auto">
-                <MonthlyStats
-                  currentDate={currentDate}
-                  onOpenSettings={handleOpenSettings}
-                  onOpenDataBackup={handleOpenDataBackup}
-                  win95Enabled={true}
-                />
-              </div>
-            </div>
-          </Frame>
-        </div>
-
-        {sharedModals}
-
-        {/* TaskBar rezerve alanı — DÜZELTME NOTU: Bu div'in `position:
-            'relative'` olması TaskBar'ın konumunu HİÇ etkilemiyor. CSS
-            kuralı: `position:fixed` bir eleman, yalnızca `position:relative`
-            değil, `transform`/`filter`/`perspective`/`will-change` gibi yeni
-            bir "containing block" yaratan bir özelliğe sahip ata elemanlara
-            göre konumlanır — sade bir `position:relative` bunu sağlamaz.
-            TaskBar (react95 kaynağı: `<Frame position="fixed" bottom="0px">`)
-            dolayısıyla GERÇEK VIEWPORT'a göre sabitleniyor, bu div'e göre
-            değil. Bu div'in TEK gerçek işlevi: flex sütun düzeninde TaskBar'ın
-            kapladığı kadar (28px + güvenli alan) boşluk AYIRMAK, böylece
-            üstteki içerik TaskBar'ın altında kalıp görünmez olmuyor.
-
-            Gerçek Android gesture-navigasyon güvenli alanı düzeltmesi artık
-            Win95Shell.tsx + win95-overrides.css'te (`win95-taskbar-safe-area`
-            / `win95-taskbar-safe-area-filler`, `transform: translateY(...)`)
-            uygulanıyor — orada `--win95-taskbar-safe-bottom` adlı TEK bir
-            CSS custom property, hem CSS `env(safe-area-inset-bottom, 0px)`
-            hem de androidUtils.ts'nin JS ile hesapladığı `--nav-bar-height`
-            değişkeninin BÜYÜĞÜNÜ (`max()`) tutuyor.
-
-            DÜZELTME (bkz. rapor: Android 16 / LineageOS'ta ana ekranın
-            TaskBar'ın ALTINA sarkması): Buradaki paddingBottom eskiden AYNI
-            `max(...)` ifadesini fallback'siz `env(safe-area-inset-bottom)`
-            ile elle TEKRAR yazıyordu. İki yerde aynı hesabı iki farklı
-            şekilde (biri env() fallback'li, biri fallback'siz) yazmak,
-            bazı WebView'lerde ikisinin farklı sonuç vermesine yol
-            açabiliyordu: TaskBar doğru miktar kadar yukarı kayarken, bu
-            div'in payı o miktarı rezerve edemiyor, üstteki pencere flex-1
-            ile o boşluğu da kendine katıp TaskBar'ın ARKASINA/ALTINA doğru
-            büyüyordu (Android 13'te ikisi çakışarak aynı sonucu verdiği
-            için sorun görünmüyordu). Artık ikisi de TEK bir ortak
-            `--win95-taskbar-safe-bottom` değişkenini okuyor — aynı sayı,
-            aynı anda, iki yerde de garanti ediliyor, formüller ayrışamaz. */}
-        <div
-          style={{
-            position: 'relative',
-            paddingBottom: 'var(--win95-taskbar-safe-bottom, 0px)',
-            // ÖNEMLİ DÜZELTME: Bu proje `box-sizing: border-box` kullanıyor
-            // (Tailwind preflight). border-box modelinde `min-height`,
-            // padding'i İÇİNE alır — padding'in ÜSTÜNE eklemez. Yani
-            // `minHeight: 28` + `paddingBottom: 24` yazıldığında, tarayıcı
-            // toplam kutuyu `max(28, 0+24)=28` olarak hesaplıyor; padding
-            // (24) min-height'ı (28) geçmediği için TÜM güvenli alan payı
-            // sessizce yutuluyor ve kutunun toplam yüksekliği hep 28px'de
-            // kalıyor — ana pencere de bu "kayıp" 24px'in içine akıp
-            // TaskBar'ın üstüne/arkasına biniyordu (bkz. rapor: Android 16 /
-            // LineageOS'ta ana ekranın TaskBar'a gömülmesi). Android 13'te
-            // güvenli alan payı 28'den büyük çıktığı için (`max(28,0+48)=48`)
-            // bu tuzağa hiç girilmiyordu, o yüzden sorun görünmüyordu.
-            //
-            // ÇÖZÜM: min-height'ı, güvenli alan payını da İÇİNDE barındıran
-            // TEK bir toplam olarak ifade ediyoruz (`calc(28px + pay)`).
-            // Böylece hangi box-sizing modeli kullanılırsa kullanılsın,
-            // kutunun toplam yüksekliği her zaman en az "TaskBar (28px) +
-            // güvenli alan payı" olmak zorunda — payın min-height'a "yenilip"
-            // yutulması artık mümkün değil.
-            minHeight: 'calc(28px + var(--win95-taskbar-safe-bottom, 0px))',
-          }}
-          className="flex-shrink-0"
-        >
-          <Win95Shell
-            onOpenDataBackup={handleOpenDataBackup}
-            onOpenSettings={handleOpenSettings}
-            onShareMonthlyStats={handleShareMonthlyStats}
-            onClearMonthlyStats={handleClearMonthlyStats}
-            onOpenBilgi={() => setIsBilgiOpen(true)}
-            onOpenAbout={() => setIsAboutModalOpen(true)}
-            canShare={hasData}
-            canClear={hasData}
-            uiTheme={uiTheme}
-            onSetUiTheme={setUiTheme}
-          />
-        </div>
-      </div>
+      <Suspense fallback={<div className="win95-desktop h-screen-dynamic" />}>
+        <Win95App
+          settings={settings}
+          appIconSrc={appIconSrc}
+          setCalendarFitBounds={setCalendarFitBounds}
+          calendarFitOuterRef={calendarFitOuterRef}
+          calendarFitInnerRef={calendarFitInnerRef}
+          calendarFitOuterHeight={calendarFitOuterHeight}
+          calendarFitScale={calendarFitScale}
+          currentDate={currentDate}
+          onDateChange={handleDateChange}
+          onDateClick={handleDateClick}
+          onOpenSettings={handleOpenSettings}
+          onOpenDataBackup={handleOpenDataBackup}
+          onShareMonthlyStats={handleShareMonthlyStats}
+          onClearMonthlyStats={handleClearMonthlyStats}
+          onOpenBilgi={() => setIsBilgiOpen(true)}
+          onOpenAbout={() => setIsAboutModalOpen(true)}
+          hasData={hasData}
+          uiTheme={uiTheme}
+          onSetUiTheme={setUiTheme}
+          sharedModals={sharedModals}
+          monthWarningLabel={monthWarningLabel}
+          onResolveMonthWarning={resolveMonthWarning}
+          emptyDataNotice={emptyDataNotice}
+        />
+      </Suspense>
     );
   }
 
@@ -797,6 +602,7 @@ const App: React.FC = () => {
         </div>
 
         {sharedModals}
+        {emptyDataNotice.open && <EmptyDataNoticeTailwind onConfirm={emptyDataNotice.dismiss} />}
 
         <Win11Shell
           onOpenDataBackup={handleOpenDataBackup}
@@ -821,7 +627,15 @@ const App: React.FC = () => {
 
       {/* Header */}
       <div className="flex-shrink-0">
-        <div className="container mx-auto px-2 pt-4 max-w-4xl">
+        {/* ÖNEMLİ: Bu kapsayıcının genişliği içerik kapsayıcısıyla (aşağıdaki
+            `calendarFitBounds` div'i) BİREBİR aynı olmalı. Aksi halde yatay
+            (landscape) modda içerik `max-w-6xl`'e genişlerken header
+            `max-w-4xl`'de kalıyordu; iki blok da `mx-auto` ile ortalandığı
+            için header daha dar ve "ortadan kenara açılıyormuş" gibi
+            görünüyordu — uygulama ikonu takvimin soluna, sağdaki ikonlar da
+            Ay Özeti'nin sağına hizalanmıyordu. `landscape:max-w-6xl` ile iki
+            kapsayıcı her yönde tam olarak çakışır. */}
+        <div className="container mx-auto px-2 pt-4 max-w-4xl landscape:max-w-6xl">
           <div className="flex items-center justify-between gap-2">
 
             {/* SOL TARAF: Uygulama İkonu + İsim/Soyisim */}
@@ -914,6 +728,7 @@ const App: React.FC = () => {
       </div>
 
       {sharedModals}
+      {emptyDataNotice.open && <EmptyDataNoticeTailwind onConfirm={emptyDataNotice.dismiss} />}
     </div>
   );
 }

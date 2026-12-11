@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { CalendarTailwind } from './CalendarTailwind';
-import { CalendarWin95 } from './win95/CalendarWin95';
+// Win95 varyantı LAZY: react95 JS+CSS'i yalnızca Win95 teması etkinken yüklensin
+// diye (ana pakete girmesin). Bkz. loadWin95Bundle.ts — Win95 seçilince önden ısıtılır.
+const CalendarWin95 = lazy(() =>
+  import('./win95/CalendarWin95').then((m) => ({ default: m.CalendarWin95 })),
+);
 
 interface CalendarProps {
   currentDate: Date;
@@ -25,7 +29,11 @@ interface CalendarProps {
  */
 export const Calendar: React.FC<CalendarProps> = ({ win95Enabled, ...props }) => {
   if (win95Enabled) {
-    return <CalendarWin95 {...props} />;
+    return (
+      <Suspense fallback={null}>
+        <CalendarWin95 {...props} />
+      </Suspense>
+    );
   }
 
   return <CalendarTailwind {...props} />;

@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { ToastTailwind } from './ToastTailwind';
-import { ToastWin95 } from './win95/ToastWin95';
+// Win95 varyantı LAZY: react95 JS+CSS'i yalnızca Win95 teması etkinken yüklensin
+// diye (ana pakete girmesin). Bkz. loadWin95Bundle.ts.
+const ToastWin95 = lazy(() =>
+  import('./win95/ToastWin95').then((m) => ({ default: m.ToastWin95 })),
+);
 
 interface ToastProps {
   win95Enabled: boolean;
@@ -15,7 +19,11 @@ interface ToastProps {
  */
 export const Toast: React.FC<ToastProps> = ({ win95Enabled }) => {
   if (win95Enabled) {
-    return <ToastWin95 />;
+    return (
+      <Suspense fallback={null}>
+        <ToastWin95 />
+      </Suspense>
+    );
   }
   return <ToastTailwind />;
 };

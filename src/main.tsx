@@ -3,22 +3,27 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
-// React95 (Win95 teması) — sıra önemli:
-// 1) index.css (Tailwind) — base reset
-// 2) GlobalStyle — React95'in font/scrollbar reset'i
-// 3) win95.css — React95'in kendi renk/stil teması (:root değişkenleri)
-// 4) win95-overrides.css — bizim Win95 açık/kapalı yönetimi + koyu varyant
-//    renk override'ları. win95.css'ten SONRA gelmesi kasıtlı: aynı :root
-//    seviyesinde tanım yapıldığı için import sırası ve specificity'nin
-//    bizim tarafımızda olmasını garanti eder.
-import '@react95/core/GlobalStyle';
-import '@react95/core/themes/win95.css';
+// React95 (Win95 teması) stilleri — sıra önemli DEĞİL, çünkü:
+// React95 `GlobalStyle` + `win95.css` artık BURADA DEĞİL; yalnızca Win95
+// arayüzü etkinleşince yüklenir (bkz. components/win95/win95Styles.ts ve
+// loadWin95Bundle.ts). Böylece Windows 11 / Klasik kullananlar bu CSS'i hiç
+// indirmez. Bizim win95-overrides.css'imiz KÜÇÜK olduğu ve tema geçişini
+// anında yönetmesi gerektiği için ana pakette kalır; kuralları katmansız
+// (unlayered) olduğundan React95'in `@layer react95*` kurallarından her zaman
+// üstündür — yükleme sırasına bağımlılık yoktur.
 import './win95-overrides.css';
 // Windows 11 (Fluent) katmanı — yalnızca <html class="win11-mode"> iken etkili.
 // win95-overrides.css'ten SONRA gelir; böylece iki tema aynı anda sınıf
 // taşısa bile (geçiş anında) Win11 kuralları en son sözü söyler.
 import './win11-overrides.css';
 import { initializeViewportHandler } from './utils/androidUtils';
+import { loadWin95Bundle } from './loadWin95Bundle';
+
+// Açılışta tema Win95 kayıtlıysa React95 JS+CSS paketini React mount olmadan
+// HEMEN indirmeye başla — böylece Win95 arayüzü görünürken stiller de hazır olur.
+if (typeof document !== 'undefined' && document.documentElement.classList.contains('win95-mode')) {
+  void loadWin95Bundle();
+}
 
 const rootElement = document.getElementById('root');
 

@@ -29,7 +29,11 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
 }) => {
   const isShareAvailable = Capacitor.isNativePlatform() || !!navigator.share;
 
-// Ortak kare buton sınıfı (köşeleri biraz kırdım ama daha kare/keskin bir görünüm için 'rounded-lg' yaptım)
+// Ortak buton geometrisi — TÜM ikon butonları (tema geçişleri, Ayarlar,
+// Yedekle, Paylaş, Sil, Bilgi) bunu paylaşır. Önceden tema geçişleri ve Bilgi
+// `p-2.5`/`border-b-4` (40px yüksek) iken Ayarlar/Yedekle/Paylaş/Sil
+// `p-2`/`border-b-2` (34px) idi; bu yüzden ikonlar farklı boyutta kutularda
+// duruyormuş gibi görünüyordu. Tek sınıfla hepsi aynı 40px'lik kutuya oturur.
   const buttonClass = "group relative flex items-center justify-center p-2.5 rounded-lg border-b-4 active:border-b-0 active:translate-y-1 transition-all overflow-hidden";
 
   return (
@@ -65,7 +69,7 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
       {/* Maaş Ayarları */}
       <button 
         onClick={onOpenSettings} 
-        className="group relative flex items-center justify-center p-2 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-[0_4px_10px_-2px_rgba(59,130,246,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-b-2 border-blue-800 active:translate-y-0.5 active:border-b-0 active:scale-95 transition-all overflow-hidden" 
+        className={`${buttonClass} bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-[0_4px_10px_-2px_rgba(59,130,246,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-blue-800`}
         aria-label="Ayarlar"
       >
         <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
@@ -75,7 +79,7 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
       {/* Yedekle */}
       <button 
         onClick={onOpenDataBackup} 
-        className="group relative flex items-center justify-center p-2 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-[0_4px_10px_-2px_rgba(16,185,129,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-b-2 border-emerald-800 active:translate-y-0.5 active:border-b-0 active:scale-95 transition-all overflow-hidden" 
+        className={`${buttonClass} bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-[0_4px_10px_-2px_rgba(16,185,129,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-emerald-800`}
         aria-label="Veri Yedekle"
       >
         <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
@@ -87,10 +91,10 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
         <button 
           onClick={() => canShare && onShareMonthlyStats()} 
           disabled={!canShare}
-          className={`group relative flex items-center justify-center p-2 rounded-xl transition-all overflow-hidden ${
+          className={`${buttonClass} ${
             canShare 
-              ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-[0_4px_10px_-2px_rgba(79,70,229,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-b-2 border-indigo-800 active:translate-y-0.5 active:border-b-0 active:scale-95' 
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-400 opacity-40 cursor-not-allowed border-b-2 border-gray-300 dark:border-gray-900'
+              ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-[0_4px_10px_-2px_rgba(79,70,229,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-indigo-800' 
+              : 'bg-gray-100 dark:bg-gray-800 text-gray-400 opacity-40 cursor-not-allowed border-gray-300 dark:border-gray-900'
           }`}
           aria-label="Aylık Raporu Paylaş"
         >
@@ -103,10 +107,10 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
       <button 
         onClick={() => canClear && onClearMonthlyStats()} 
         disabled={!canClear}
-        className={`group relative flex items-center justify-center p-2 rounded-xl transition-all overflow-hidden ${
+        className={`${buttonClass} ${
           canClear 
-            ? 'bg-gradient-to-br from-red-500 to-red-600 text-white shadow-[0_4px_10px_-2px_rgba(239,68,68,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-b-2 border-red-800 active:translate-y-0.5 active:border-b-0 active:scale-95' 
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-400 opacity-40 cursor-not-allowed border-b-2 border-gray-300 dark:border-gray-900'
+            ? 'bg-gradient-to-br from-red-500 to-red-600 text-white shadow-[0_4px_10px_-2px_rgba(239,68,68,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-red-800' 
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-400 opacity-40 cursor-not-allowed border-gray-300 dark:border-gray-900'
         }`}
         aria-label="Aylık Verileri Sil"
       >

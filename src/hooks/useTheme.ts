@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { storage } from '../utils/storageUtils';
 import { WidgetUpdate } from '../utils/widgetUpdate';
 import { syncAppIcon } from '../utils/appIcon';
+import { loadWin95Bundle } from '../loadWin95Bundle';
 import {
   getNextUiTheme,
   type FontScale,
@@ -136,6 +137,11 @@ const applyDomTheme = () => {
   root.classList.toggle('win11-mode', isWin11);
   root.classList.toggle('win95-font-system', state.win95Font === 'system');
   root.dataset.uiTheme = state.uiTheme;
+
+  // Win95 görünümü seçildiyse React95 JS+CSS paketini önden indir (bkz.
+  // loadWin95Bundle). Bu paket ana bundle'a girmediği için, ilk kez Win95'e
+  // geçen kullanıcıda "stiller geliyor" boşluğu olmasın diye burada başlatılır.
+  if (isWin95) void loadWin95Bundle();
 
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getMetaThemeColor());
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', isWin95 ? 'light' : state.theme);

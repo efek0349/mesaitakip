@@ -108,7 +108,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/',
     customLogger: logger,
-    plugins: [react(), tailwindcss(), cspPlugin(env)],
+    plugins: [react({ compiler: true }), tailwindcss(), cspPlugin(env)],
     // Tailwind 4 @tailwindcss/vite ile çalışır; PostCSS yapılandırması GEREKMEZ. Satır içi (boş) bir
     // yapılandırma vermek, kökte kalmış eski postcss.config.js dosyasının aranıp yüklenmesini engeller
     // (eski dosya yüklü olmayan @tailwindcss/postcss eklentisini isteyip derlemeyi kırıyordu).
