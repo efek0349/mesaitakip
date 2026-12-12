@@ -1,0 +1,138 @@
+# Mesai Takip — Masaüstü derleme & yayın (Windows + macOS)
+#
+# Tetikleme:
+#   • Elle:   Actions sekmesi > "Desktop Build (Windows + macOS)" > Run workflow
+#   • Etiket: v1.5.3 gibi bir tag push edildiğinde otomatik derler ve GitHub Release'e ekler
+#
+# Gerekli depo değişkenleri (Settings > Secrets and variables > Actions > Variables):
+#   VITE_GOOGLE_DESKTOP_CLIENT_ID   (zorunlu)  Tauri/masaüstü OAuth istemci kimliği
+#   VITE_WORKER_URL                 (zorunlu)  Cloudflare Worker adresi (token değişimi)
+#   VITE_GOOGLE_WEB_CLIENT_ID       (opsiyonel) web istemci kimliği
+#   VITE_GOOGLE_ANDROID_CLIENT_ID   (opsiyonel) yalnızca Android derlemesinde gerekir
+#
+# macOS notu: .dmg imzasız/notarize edilmemiştir. İlk açılışta Gatekeeper engellerse:
+#   xattr -dr com.apple.quarantine /Applications/MesaiTakip.app
+#   (veya uygulamaya sağ tık > "Aç")
+#
+# Not: Bu workflow'un kullandığı kimlikler gizli DEĞİLDİR (istemci kimlikleri uygulamanın
+# içinde zaten görünür). Bu yüzden "Variables" kullanılıyor; isterseniz "Secrets" ile değiştirin.
+
+name: Desktop Build (Windows + macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (universal)
+            platform: macos-latest
+            # Hem Apple Silicon (aarch64) hem Intel (x86_64) için tek .dmg
+            args: '--target universal-apple-darwin --bundles dmg'
+            artifact: mesaitakip-macos-universal
+            bundles: 'src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg'
+          - name: Windows (x64)
+            platform: windows-latest
+            args: '--bundles nsis'
+            artifact: mesaitakip-windows-x64
+            bundles: 'src-tauri/target/release/bundle/nsis/*.exe'
+
+    env:
+      VITE_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.VITE_GOOGLE_ANDROID_CLIENT_ID }}
+      VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID }}
+      VITE_GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.VITE_GOOGLE_DESKTOP_CLIENT_ID }}
+      VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Zorunlu değişkenleri doğrula
+        shell: bash
+        run: |
+          missing=0
+          for v in VITE_GOOGLE_DESKTOP_CLIENT_ID VITE_WORKER_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::error::$v tanımlı değil. Settings > Secrets and variables > Actions > Variables bölümüne ekleyin."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: .env oluştur (git'te izlenmez)
+        shell: bash
+        run: |
+          {
+            echo "VITE_GOOGLE_ANDROID_CLIENT_ID=${VITE_GOOGLE_ANDROID_CLIENT_ID}"
+            echo "VITE_GOOGLE_WEB_CLIENT_ID=${VITE_GOOGLE_WEB_CLIENT_ID}"
+            echo "VITE_GOOGLE_DESKTOP_CLIENT_ID=${VITE_GOOGLE_DESKTOP_CLIENT_ID}"
+            echo "VITE_WORKER_URL=${VITE_WORKER_URL}"
+          } > .env
+          echo "--- .env (değerler gizlendi) ---"
+          sed 's/=.*/=<ayarlandı>/' .env
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: macOS universal hedefleri ekle
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Rust önbelleği
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: Derle
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.bundles }}
+          if-no-files-found: error
+
+  release:
+    name: Release (yalnızca v* etiketlerinde)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Artifact'leri indir
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+          merge-multiple: true
+
+      - name: İndirilen dosyalar
+        run: ls -R dist-artifacts
+
+      - name: GitHub Release oluştur/güncelle
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-artifacts/**
