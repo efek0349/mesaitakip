@@ -21,9 +21,11 @@
 [SYSTEM_INFO]
 -------------
 [+] TARGET      : Modern ve kullanıcı dostu mesai takip uygulaması.
-[+] ENVIRONMENT : React, TypeScript & Tailwind CSS.
+[+] VERSION     : v1.5.3
+[+] ENVIRONMENT : React 19 + TypeScript 6 & Tailwind CSS 4 (Vite 8).
+[+] PLATFORMS   : Web (PWA) · Android (Capacitor 8) · Masaüstü (Tauri 2: Windows/macOS/Linux)
 [+] STATUS      : STABLE / READY FOR DEPLOYMENT
-[+] KERNEL      : Vite v7.3.6
+[+] KERNEL      : Vite v8.3.8
 [+] ONLINE      : https://mesaitakip.github.io
 ---
 
@@ -48,25 +50,48 @@
 [*] MODULE_17: Yasal Kesintiler - Maaş Haczi (%) & TES/BES Kesinti Motoru.
 [*] MODULE_18: Mini Oyun Paketi - 2048, Sudoku & Kelime Bulmaca (offline).
 [*] MODULE_19: Bilgi & Duyurular - Uzaktan Markdown besleme (6 saat cache TTL).
-[*] MODULE_20: Windows Masaüstü Desteği - Tauri 2 Engine (.exe/.msi bundle).
+[*] MODULE_20: Masaüstü Desteği - Tauri 2 Engine (Windows .exe, macOS .dmg, Linux .deb/.AppImage).
 [*] MODULE_21: Windows 11 Teması - Fluent tasarım (görev çubuğu + Başlat menüsü), VARSAYILAN görünüm.
+[*] MODULE_22: Geniş Ekran (Yatay) Düzeni - Header ve panel hizalaması landscape'e göre optimize edildi.
+[*] MODULE_23: Performans Paketi - React Compiler + ana JS lazy-load + Win95 stillerinin tembel yüklenmesi.
+[*] MODULE_24: Masaüstü OAuth - Tauri'de sistem tarayıcısı + PKCE (loopback 127.0.0.1) ile Drive girişi.
+[*] MODULE_25: CI/CD (GitHub Actions) - Tag atılınca Windows + macOS + Linux derlenip Release'e eklenir.
 
 ---
 
 [DEPLOYMENT_SCRIPT]
 -------------------
-$ npm install
+[HOSTED_WEB]
+$ npm ci
+$ npm run build                 # -> dist/
+$ npm run deploy                # -> GitHub Pages (mesaitakip.github.io)
+
+[ANDROID_NATIVE]
+$ npm ci
 $ npm run build
-$ npx cap sync
+$ npx cap sync android
 $ cd android
-$ ./gradlew assembleDebug
+$ ./gradlew assembleRelease     # JDK 21 + Android SDK gerekir
 
-[INFO] Output: android/app/build/outputs/apk/debug/MesaiTakip.versionName.apk
+[INFO] Output: android/app/build/outputs/apk/release/MesaiTakip.v1.5.3.apk
 
-[WINDOWS_BUILD]
-$ npx tauri build
+[DESKTOP_TAURI]
+$ npm ci
+$ npx tauri build --bundles <target>
 
-[INFO] Output: src-tauri/target/release/bundle/MesaiTakip.versionName(.exe / .msi)
+[INFO] Windows : src-tauri/target/release/bundle/nsis/MesaiTakip_1.5.3_x64-setup.exe
+[INFO] macOS   : .../bundle/dmg/MesaiTakip_1.5.3_universal.dmg          (universal: arm64 + x64)
+[INFO] Linux   : .../bundle/deb/MesaiTakip_1.5.3_amd64.deb
+                 .../bundle/appimage/MesaiTakip_1.5.3_amd64.AppImage
+[!] Windows'ta yerel derlemede MSVC ortamı (vcvars64) gerekebilir.
+
+[CI_PIPELINE]
+-------------
+[TRIGGER] : v* etiketi push edilince (ör. git tag -a v1.5.3 -m "..." && git push origin v1.5.3)
+[ACTION]  : .github/workflows/desktop-build.yml
+            -> windows-latest + macos-latest + ubuntu-22.04 (matris)
+[SURUM]   : Tag'deki numara derlemeden önce tauri.conf.json'a otomatik yazılır (elle senkron gerekmez).
+[OUTPUT]  : Üç platformun kurulum dosyaları GitHub Release'e eklenir; ayrıca Actions artifact olarak iner.
 
 ---
 
@@ -106,11 +131,12 @@ $ npx tauri build
 
 [TECH_STACK_OVERRIDE]
 ---------------------
-[CORE]    : React 18 + TypeScript
-[STYLE]   : Tailwind CSS
-[THEME]   : 3 Tema - Klasik (Tailwind), Windows 11 Fluent (VARSAYILAN), Windows 95 (@react95/core)
+[CORE]    : React 19 + TypeScript 6 (Vite 8, React Compiler aktif)
+[STYLE]   : Tailwind CSS 4
+[THEME]   : 3 Tema - Modern/Klasik (Tailwind), Windows 11 Fluent (VARSAYILAN), Windows 95 (@react95/core 10)
 [ICONS]   : Lucide React (Vector-only)
-[BRIDGE]  : Capacitor (Android Engine)
+[BRIDGE]  : Capacitor 8 (Android Engine)
+[DESKTOP] : Tauri 2 (Rust engine: Windows / macOS / Linux)
 [STORAGE] : @capacitor/preferences (Native persistent storage)
 
 ---
@@ -123,6 +149,7 @@ $ npx tauri build
 [03] WIN95  : @react95/core retro arayüz; tema seçimi Başlat menüsünden yapılır.
 [!]  Yeni kurulumda varsayılan tema Windows 11'dir; seçim cihazda kalıcı saklanır.
 [!]  Uygulama (launcher) ikonu tüm temalarda sabittir (Win11/Fluent).
+[!]  Win95 arayüzü ve stilleri TEMBEL yüklenir (lazy chunk); yalnızca tema seçilince indirilir.
 
 ---
 
@@ -138,6 +165,8 @@ $ npx tauri build
 [BACKUP_PROTOCOL]
 ------------------
 [CLOUD]  : Google Drive - Manuel yedekleme (OAuth2 PKCE + Refresh Token).
+[DESKTOP]: Masaüstünde (Tauri) giriş sistem tarayıcısında açılır; dönen kod loopback
+           (127.0.0.1) ile yakalanır. Token'lar cihazda saklanır (Android'de Keystore ile şifreli).
 [LOCAL]  : Otomatik Yedekleme - Yerel klasöre yazar (SAF / File System Access API).
 [PERIOD] : Günlük / Haftalık / Aylık interval seçilebilir.
 [REASON] : Google OAuth refresh token'ları test projelerinde periyodik olarak
