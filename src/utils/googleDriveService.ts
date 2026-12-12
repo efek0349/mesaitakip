@@ -14,7 +14,10 @@ import { Dialog } from '@capacitor/dialog';
 
 // Platform tespiti
 const IS_NATIVE   = Capacitor.isNativePlatform();
-const IS_TAURI    = '__TAURI__' in window;
+// Tauri v2, IPC için her zaman window.__TAURI_INTERNALS__ enjekte eder; window.__TAURI__
+// yalnızca withGlobalTauri açıkken gelir. İkisinden birine bakmak yeterli.
+const IS_TAURI    = typeof window !== 'undefined'
+  && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
 
 const CLIENT_ID = IS_NATIVE
   ? import.meta.env.VITE_GOOGLE_ANDROID_CLIENT_ID
@@ -27,6 +30,12 @@ const CLIENT_TYPE = IS_TAURI ? 'desktop' : 'web';
 
 // Cloudflare Worker URL
 const WORKER_URL = import.meta.env.VITE_WORKER_URL?.replace(/\/$/, '');
+
+// Masaüstü (Tauri) OAuth dönüş adresi. Google, masaüstü uygulamaları için yalnızca
+// loopback (geri döngü) yöntemini kabul eder; ayrıca gömülü webview yerine sistem
+// tarayıcısı kullanılmalıdır. Bu adres Google Cloud Console'da "Desktop app" istemcisi
+// için yetkili redirect olarak EKLENMİŞ OLMALIDIR (tam eşleşme gerekir).
+const TAURI_REDIRECT_URI = 'http://127.0.0.1:7890';
 
 const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 const AUTH_URL  = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -107,6 +116,24 @@ class GoogleDriveService {
     }
   }
 
+  // Masaüstü (Tauri) akışı: Rust tarafındaki 127.0.0.1 loopback dinleyicisi kodu yakalar ve
+  // state'e yazar. Burada bu sonucu kısa aralıklarla yoklarız (olay/izin/zamanlama
+  // sorunlarından bağımsız, deterministik). Modül yalnızca Tauri'de dinamik yüklenir.
+  private async waitForTauriResult(timeoutMs = 180000): Promise<{ code?: string | null; error?: string | null } | null> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 700));
+      try {
+        const res = await invoke<{ code?: string | null; error?: string | null } | null>('take_oauth_result');
+        if (res && (res.code || res.error)) return res;
+      } catch {
+        /* geçici hata: yoklamaya devam */
+      }
+    }
+    return null;
+  }
+
   private async handleRedirect() {
     if (IS_NATIVE) return;
 
@@ -140,20 +167,22 @@ class GoogleDriveService {
     });
   }
 
-  private async handleCode(code: string) {
-    if (this.isProcessing) return;
+  // Başarılıysa null, hata varsa kullanıcıya gösterilebilecek mesaj döner.
+  private async handleCode(code: string): Promise<string | null> {
+    if (this.isProcessing) return null;
     this.isProcessing = true;
 
     try {
       const { value: verifier } = await secureTokens.get({ key: CODE_VERIFIER_KEY });
       if (!verifier) {
-        this.isProcessing = false;
-        return;
+        return 'Google girişi doğrulanamadı (PKCE bilgisi bulunamadı). Lütfen tekrar deneyin.';
       }
 
       const redirectUri = IS_NATIVE
         ? 'com.efek0349.mesaitakip:/oauth2redirect'
-        : window.location.origin + (IS_TAURI ? '/' : window.location.pathname);
+        : IS_TAURI
+          ? TAURI_REDIRECT_URI
+          : window.location.origin + window.location.pathname;
 
       const res = await this.exchangeToken({
         client_id: CLIENT_ID,
@@ -163,27 +192,40 @@ class GoogleDriveService {
         code_verifier: verifier
       });
 
-      const data = await res.json();
-
-      if (res.ok) {
-        await this.saveTokens(data);
-        await this.fetchUserInfo(data.access_token);
-        await secureTokens.remove({ key: CODE_VERIFIER_KEY });
-
-        if (IS_NATIVE) {
-          await Dialog.alert({ title: 'Başarılı', message: 'Google Drive bağlantısı kuruldu!' });
-          window.location.href = '/';
-        } else {
-          window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
+      if (!res.ok) {
+        // Worker JSON döner; ama CORS/ham metin (örn. "Forbidden") dönerse de
+        // anlaşılır bir mesaj verebilmek için gövdeyi metin olarak okuyup ayıklıyoruz.
+        const raw = await res.text().catch(() => '');
+        let msg = `Token değişimi başarısız (${res.status}).`;
+        try {
+          const err = JSON.parse(raw) as { error_description?: string; error?: string };
+          msg = err.error_description || err.error || msg;
+        } catch { /* JSON değil: varsayılan mesaj */ }
+        if (res.status === 403) {
+          msg = 'Sunucu bu isteği reddetti (403). Cloudflare Worker güncel sürümle yayınlanmamış olabilir.';
         }
-      } else {
-        throw new Error(data.error_description || data.error);
+        throw new Error(msg);
       }
-    } catch (e: any) {
+
+      const data = await res.json();
+      await this.saveTokens(data);
+      await this.fetchUserInfo(data.access_token);
+      await secureTokens.remove({ key: CODE_VERIFIER_KEY });
+
+      if (IS_NATIVE) {
+        await Dialog.alert({ title: 'Başarılı', message: 'Google Drive bağlantısı kuruldu!' });
+        window.location.href = '/';
+      } else {
+        window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
+      }
+      return null;
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Giriş hatası.';
       console.error('Login error', e);
       if (IS_NATIVE) {
-        await Dialog.alert({ title: 'Giriş Hatası', message: e.message });
+        try { await Dialog.alert({ title: 'Giriş Hatası', message }); } catch { /* yoksay */ }
       }
+      return message;
     } finally {
       this.isProcessing = false;
     }
@@ -337,7 +379,9 @@ class GoogleDriveService {
   async signIn() {
     const redirectUri = IS_NATIVE
       ? 'com.efek0349.mesaitakip:/oauth2redirect'
-      : window.location.origin + (IS_TAURI ? '/' : window.location.pathname);
+      : IS_TAURI
+        ? TAURI_REDIRECT_URI
+        : window.location.origin + window.location.pathname;
 
     const verifier   = this.randomString(64);
     const challenge  = await this.sha256(verifier);
@@ -354,7 +398,33 @@ class GoogleDriveService {
       access_type:           'offline'
     });
 
-    window.location.href = `${AUTH_URL}?${params.toString()}`;
+    const authUrl = `${AUTH_URL}?${params.toString()}`;
+
+    if (IS_TAURI) {
+      // Google, gömülü webview'de girişi engellediği için giriş sistem tarayıcısında açılır.
+      // Dönüş, Rust tarafındaki loopback dinleyicisine (127.0.0.1:7890) gelir; Rust kodu
+      // state'e yazar, biz de burada yoklayıp token değişimini tamamlıyoruz.
+      const { invoke } = await import('@tauri-apps/api/core');
+      await invoke('start_oauth_listener');
+      const { open } = await import('@tauri-apps/plugin-shell');
+      await open(authUrl);
+
+      const result = await this.waitForTauriResult();
+      if (!result) {
+        throw new Error('Google girişi tamamlanmadı (zaman aşımı). Lütfen tekrar deneyin.');
+      }
+      if (result.error) {
+        throw new Error(`Google girişi reddedildi: ${result.error}`);
+      }
+      if (result.code) {
+        const err = await this.handleCode(result.code);
+        if (err) throw new Error(err);
+        if (!this.user) throw new Error('Google bağlantısı kurulamadı (token alınamadı).');
+      }
+      return;
+    }
+
+    window.location.href = authUrl;
   }
 
   private async fetchUserInfo(token: string) {

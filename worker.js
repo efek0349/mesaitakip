@@ -20,6 +20,15 @@ const DEV_ORIGINS = [
   'http://localhost:5173',
 ];
 
+// Tauri (masaüstü) uygulamasının origin'i. Windows'ta http://tauri.localhost,
+// macOS/Linux'ta tauri://localhost. Bu origin'lerden yapılan token istekleri
+// CORS nedeniyle reddedilmesin.
+const TAURI_ORIGINS = [
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+  'tauri://localhost',
+];
+
 function getAllowedOrigin(requestOrigin, envOrigin) {
   const prodOrigins = (envOrigin || 'https://mesaitakip.github.io')
     .split(',')
@@ -30,6 +39,7 @@ function getAllowedOrigin(requestOrigin, envOrigin) {
     return requestOrigin;
   }
   if (DEV_ORIGINS.includes(requestOrigin)) return requestOrigin;
+  if (TAURI_ORIGINS.includes(requestOrigin)) return requestOrigin;
   return null;
 }
 

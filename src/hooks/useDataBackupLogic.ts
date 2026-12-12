@@ -210,12 +210,19 @@ export function useDataBackupLogic(isOpen: boolean, currentDate?: Date) {
   }, [verifyText]);
 
   const handleGoogleSignIn = useCallback(async () => {
-    await googleDriveService.signIn();
-    const user = googleDriveService.getUser();
-    if (user) {
-      setGoogleUser(user);
-      setDriveSessionExpired(false);
-      refreshBackupList();
+    setLoading(true);
+    try {
+      await googleDriveService.signIn();
+      const user = googleDriveService.getUser();
+      if (user) {
+        setGoogleUser(user);
+        setDriveSessionExpired(false);
+        refreshBackupList();
+      }
+    } catch (e) {
+      setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Google girişi başarısız.' });
+    } finally {
+      setLoading(false);
     }
   }, [refreshBackupList]);
 

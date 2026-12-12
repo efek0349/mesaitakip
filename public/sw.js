@@ -20,6 +20,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // Tauri'nin özel protokolünde (http://tauri.localhost) service worker'ın isteği
+  // yeniden fetch etmesi başarısız oluyor ve üst düzey gezinme kırılıyor
+  // ("erişilemiyor" hatası). Bu origin'de SW isteğe hiç karışmaz → normal akış.
+  try {
+    const url = new URL(event.request.url);
+    if (url.hostname === 'tauri.localhost' || url.protocol === 'tauri:') return;
+  } catch { /* göreli URL: normal akış */ }
   event.respondWith(fetch(event.request));
 });
 

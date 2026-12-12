@@ -41,16 +41,32 @@ if (import.meta.hot) {
   });
 }
 
-// Service worker'ı SADECE web'de kaydet — native (Capacitor) uygulamada
-// gereksiz/anlamsız, WebView zaten kendi native shell'i üzerinden çalışıyor.
-// window.Capacitor global'i, native ortamda Capacitor tarafından otomatik
-// enjekte edilir; import gerektirmeyen en hafif tespit yöntemi bu.
-if ('serviceWorker' in navigator && !(window as any).Capacitor?.isNativePlatform?.()) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('Service worker kaydı başarısız:', err);
+// Service worker'ı SADECE web'de kaydet.
+//  - Capacitor (native Android) WebView'inde anlamsız; window.Capacitor global'i
+//    native ortamda otomatik enjekte edilir (en hafif tespit).
+//  - Tauri'de ise ZARARLI: uygulama `http://tauri.localhost` özel protokolünden
+//    sunulur ve sw.js'in fetch handler'ı üst düzey gezinmeyi yeniden fetch
+//    etmeye çalışıp başarısız olur → pencere "tauri.localhost erişilemiyor"
+//    hatasıyla açılır. Bu yüzden Tauri'de SW ne kaydedilir ne de (daha önce
+//    kaydolmuşsa) bırakılır; mevcut kayıtlar temizlenir.
+const isCapacitorNative = !!(window as { Capacitor?: { isNativePlatform?: () => boolean } })
+  .Capacitor?.isNativePlatform?.();
+// Tauri v2, IPC için her zaman window.__TAURI_INTERNALS__ enjekte eder.
+const isTauri = '__TAURI_INTERNALS__' in window || '__TAURI__' in window;
+
+if ('serviceWorker' in navigator && !isCapacitorNative) {
+  if (isTauri) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => { /* yoksay */ });
+  } else {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((err) => {
+        console.warn('Service worker kaydı başarısız:', err);
+      });
     });
-  });
+  }
 }
 
 createRoot(rootElement).render(
