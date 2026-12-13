@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   AppWindow,
   ChevronRight,
+  ChartColumn,
   Download,
   Info,
   Monitor,
@@ -37,6 +38,7 @@ interface Win11ShellProps {
   onClearMonthlyStats: () => void;
   onOpenBilgi: () => void;
   onOpenAbout: () => void;
+  onOpenYearlyStats: () => void;
   canShare: boolean;
   canClear: boolean;
   uiTheme: UiTheme;
@@ -71,6 +73,7 @@ export const Win11Shell: React.FC<Win11ShellProps> = ({
   onClearMonthlyStats,
   onOpenBilgi,
   onOpenAbout,
+  onOpenYearlyStats,
   canShare,
   canClear,
   uiTheme,
@@ -121,6 +124,14 @@ export const Win11Shell: React.FC<Win11ShellProps> = ({
 
   const tiles: StartTile[] = useMemo(() => {
     const items: StartTile[] = [
+      {
+        id: 'stats',
+        label: 'İstatistikler',
+        hint: 'Yıllık özet ve ısı haritası',
+        icon: <ChartColumn />,
+        tone: 'sky',
+        onClick: onOpenYearlyStats,
+      },
       {
         id: 'settings',
         label: 'Ayarlar',
@@ -189,6 +200,7 @@ export const Win11Shell: React.FC<Win11ShellProps> = ({
     onOpenBilgi,
     onOpenDataBackup,
     onOpenSettings,
+    onOpenYearlyStats,
     onShareMonthlyStats,
   ]);
 
@@ -200,6 +212,16 @@ export const Win11Shell: React.FC<Win11ShellProps> = ({
   const recommended = useMemo(
     () =>
       [
+        {
+          id: 'stats',
+          label: 'İstatistikler',
+          detail: 'Yıllık özet, ısı haritası ve kazanç dağılımı',
+          icon: <ChartColumn />,
+          tone: 'sky',
+          onClick: onOpenYearlyStats,
+          disabled: false,
+          visible: true,
+        },
         {
           id: 'share',
           label: 'Aylık raporu paylaş',
@@ -236,7 +258,7 @@ export const Win11Shell: React.FC<Win11ShellProps> = ({
           (!normalizedQuery ||
             `${item.label} ${item.detail}`.toLocaleLowerCase('tr-TR').includes(normalizedQuery))
       ),
-    [canShare, isShareAvailable, normalizedQuery, onOpenBilgi, onOpenDataBackup, onShareMonthlyStats]
+    [canShare, isShareAvailable, normalizedQuery, onOpenBilgi, onOpenDataBackup, onOpenYearlyStats, onShareMonthlyStats]
   );
 
   const closeAndRun = (action: () => void) => () => {

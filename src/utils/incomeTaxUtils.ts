@@ -27,6 +27,19 @@ export const SGK_EMPLOYEE_RATE = 0.14;
 export const UNEMPLOYMENT_EMPLOYEE_RATE = 0.01;
 export const STAMP_TAX_RATE = 0.00759; // Binde 7,59
 
+/** Kullanıcının değiştirebildiği kesinti oranları (ayarda yüzde, burada 0-1). */
+export const getDeductionRates = (s?: Partial<SalarySettings>) => {
+  const read = (value: unknown, fallback: number) => {
+    const n = Number(value);
+    return value !== undefined && value !== '' && n >= 0 && n <= 100 ? n / 100 : fallback;
+  };
+  return {
+    sgk: read(s?.sgkEmployeeRate, SGK_EMPLOYEE_RATE),
+    unemployment: read(s?.unemploymentRate, UNEMPLOYMENT_EMPLOYEE_RATE),
+    stamp: read(s?.stampTaxRate, STAMP_TAX_RATE),
+  };
+};
+
 /** Ayarlarda saklanan dilim alanlarını (taxBracket1Limit vb.) hesaplama dizisine çevirir. */
 export const getIncomeTaxBrackets = (settings?: Partial<SalarySettings>): IncomeTaxBracket[] => {
   if (!settings) return DEFAULT_INCOME_TAX_BRACKETS;
@@ -111,6 +124,7 @@ export interface GrossToNetResult {
 export interface GrossToNetOptions {
   brackets?: IncomeTaxBracket[];
   minimumWageGross?: number;
+  rates?: ReturnType<typeof getDeductionRates>;
 }
 
 /**
@@ -131,12 +145,13 @@ export const calculateGrossToNet = (
   const minimumWageGross = options?.minimumWageGross && options.minimumWageGross > 0
     ? options.minimumWageGross
     : DEFAULT_MINIMUM_WAGE_GROSS;
-  const minimumWageMonthlyBase = minimumWageGross * (1 - SGK_EMPLOYEE_RATE - UNEMPLOYMENT_EMPLOYEE_RATE);
+  const rates = options?.rates ?? getDeductionRates();
+  const minimumWageMonthlyBase = minimumWageGross * (1 - rates.sgk - rates.unemployment);
 
   const gross = Number(grossSalary) || 0;
   const priorBase = Math.max(0, Number(priorCumulativeBase) || 0);
 
-  const sgkAndUnemployment = gross * (SGK_EMPLOYEE_RATE + UNEMPLOYMENT_EMPLOYEE_RATE);
+  const sgkAndUnemployment = Math.min(gross, minimumWageGross * 9) * (rates.sgk + rates.unemployment);
   const monthlyTaxBase = Math.max(0, gross - sgkAndUnemployment);
   const cumulativeBaseAfter = priorBase + monthlyTaxBase;
 
@@ -148,8 +163,8 @@ export const calculateGrossToNet = (
   const incomeTaxExemption = minimumWageMonthlyBase * bracketRate;
   const netIncomeTax = Math.max(0, grossIncomeTax - incomeTaxExemption);
 
-  const grossStampTax = gross * STAMP_TAX_RATE;
-  const stampTaxExemption = minimumWageGross * STAMP_TAX_RATE;
+  const grossStampTax = gross * rates.stamp;
+  const stampTaxExemption = minimumWageGross * rates.stamp;
   const netStampTax = Math.max(0, grossStampTax - stampTaxExemption);
 
   const netSalary = gross - sgkAndUnemployment - netIncomeTax - netStampTax;

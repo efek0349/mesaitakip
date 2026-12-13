@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Settings, Share2, Trash2, AlertTriangle, MonitorSmartphone, AppWindow } from 'lucide-react';
+import { Download, Settings, Share2, Trash2, AlertTriangle, MonitorSmartphone, AppWindow, ChartColumn } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 
 interface ActionIconsProps {
@@ -8,6 +8,7 @@ interface ActionIconsProps {
   onShareMonthlyStats: () => void;
   onClearMonthlyStats: () => void;
   onOpenBilgi: () => void;
+  onOpenYearlyStats: () => void;
   onToggleWin95?: () => void;
   onToggleWin11?: () => void;
   canShare: boolean;
@@ -21,6 +22,7 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
   onShareMonthlyStats,
   onClearMonthlyStats,
   onOpenBilgi,
+  onOpenYearlyStats,
   onToggleWin95,
   onToggleWin11,
   canShare,
@@ -65,6 +67,17 @@ export const ActionIcons: React.FC<ActionIconsProps> = React.memo(({
           </button>
         )}
       </div>
+
+      {/* İstatistikler — yıllık özet, ısı haritası ve kazanç dağılımı */}
+      <button
+        onClick={onOpenYearlyStats}
+        className={`${buttonClass} bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-[0_4px_10px_-2px_rgba(2,132,199,0.5),inset_0_1px_2px_rgba(255,255,255,0.4)] border-sky-800`}
+        aria-label="İstatistikler"
+        title="Yıllık İstatistikler"
+      >
+        <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+        <ChartColumn className="w-4 h-4 relative z-10 group-hover:scale-110 transition-transform" />
+      </button>
 
       {/* Maaş Ayarları */}
       <button 

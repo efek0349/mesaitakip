@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "991244565647",
+    "project_id": "mesaitakip-58903",
+    "storage_bucket": "mesaitakip-58903.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991244565647:android:31b95d749613bdc89984fa",
+        "android_client_info": {
+          "package_name": "com.efek0349.mesaitakip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0ARo1V2cSRWAqdEZAyYA0-QdGiu7nAYU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

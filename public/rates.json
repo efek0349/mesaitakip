@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updated": "2026-07-25",
+  "updated": "2026-12-13",
   "minimumWageGross": 33030,
-  "severanceCeiling": 64948.77,
+  "severanceCeiling": 73729.87,
   "taxBrackets": [
     { "limit": 190000, "rate": 15 },
     { "limit": 400000, "rate": 20 },

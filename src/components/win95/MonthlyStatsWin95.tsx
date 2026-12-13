@@ -30,7 +30,7 @@ export const MonthlyStatsWin95: React.FC<MonthlyStatsWin95Props> = ({ currentDat
     annualLeaveInfo, upcomingHolidays,
     bonus, salaryBase,
     currentTesRate, tesDeduction,
-    netOvertimePayment, netOvertimeHours,
+    netOvertimePayment, netOvertimeHours, overtimeTax,
     attachmentRate, attachmentDeduction, finalEarnings,
     advanceTotal, advanceCount, advanceDueLines,
     settings,
@@ -134,6 +134,22 @@ export const MonthlyStatsWin95: React.FC<MonthlyStatsWin95Props> = ({ currentDat
               <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #868a8e', paddingTop: 2 }}>
                 <span>HACİZ (%{attachmentRate})</span>
                 <span style={{ fontWeight: 700 }}>-₺{fmt(attachmentDeduction)}</span>
+              </div>
+            )}
+            {overtimeTax && (
+              <div style={{ borderTop: '1px dashed #868a8e', paddingTop: 2 }} data-testid="vergi-blogu">
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{(settings.overtimeTaxFromNet ?? true) ? 'VERGİ (bordro karşılığı)' : 'VERGİ (mesaiden)'}</span>
+                  <span style={{ fontWeight: 700 }}>{(settings.overtimeTaxFromNet ?? true) ? '' : '-'}₺{overtimeTax.total.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div style={{ paddingLeft: 12, marginTop: 2, fontSize: '0.5625rem' }}>
+                  {([['Brüt karşılığı', overtimeTax.gross], ['SGK', -overtimeTax.sgk], ['İşsizlik', -overtimeTax.unemployment], ['Gelir vergisi', -overtimeTax.incomeTax], ['Damga vergisi', -overtimeTax.stampTax]] as const).map(([label, value]) => (
+                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{label}</span>
+                      <span>{value < 0 ? '-' : ''}₺{Math.abs(value).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
             {/* AVANS — kartın HER ZAMAN en alt bloğu (haciz vb. ne olursa olsun). Üstte toplam, altında her avans

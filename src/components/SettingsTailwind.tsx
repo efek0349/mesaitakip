@@ -1,5 +1,6 @@
+import { OvertimeTaxSettings } from './OvertimeTaxSettings';
 import React from 'react';
-import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle, Wallet } from 'lucide-react';
+import { X, Settings as SettingsIcon, Percent, RefreshCw, Info, Calendar, Clock, ShieldCheck, CreditCard, Briefcase, ArrowUpRight, ArrowDownLeft, Scale, FileText, Palmtree, Bell, AlertTriangle, Wallet, ChartColumn } from 'lucide-react';
 import { AppearanceSwitcher } from './AppearanceSwitcher';
 import { FontSizeSwitcher } from './FontSizeSwitcher';
 import { APP_VERSION } from '../constants';
@@ -8,6 +9,7 @@ import { useAndroidSafeArea } from '../hooks/useAndroidSafeArea';
 import { useSettingsLogic } from '../hooks/useSettingsLogic';
 import { sanitizeAmountInput } from '../utils/advanceUtils';
 import { useReminderPermissions } from '../hooks/useReminderPermissions';
+import { useAnalyticsConsent } from '../hooks/useAnalyticsConsent';
 import { InfoHelpTailwind } from './InfoHelpTailwind';
 import { ATTACHMENT_HELP, ADVANCE_HELP, getWorkEndReminderHelp } from '../utils/settingsHelpContent';
 import { addHoursToTime, calculateDailyGrossHours } from '../utils/dateUtils';
@@ -50,6 +52,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
+  const analytics = useAnalyticsConsent();
   const [webNotificationPermission, setWebNotificationPermission] = React.useState(() => getWebNotificationPermission());
 
   if (!isOpen) return null;
@@ -594,6 +597,7 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                 </div>
               </section>
 
+              <OvertimeTaxSettings formData={formData} onChange={handleInputChange} />
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Yasal Kesintiler</h3>
                 <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-2.5 space-y-2.5 shadow-xs">
@@ -1026,6 +1030,12 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                           Pil optimizasyonundan hariç tut →
                         </button>
                       )}
+                      {!reminderPermissions.batteryOptimizationIgnored && (
+                        <p className="text-[0.625rem] text-red-700/80 dark:text-red-300/80 leading-snug">
+                          Açılan <span className="font-semibold">Uygulama bilgisi</span> sayfasında <span className="font-semibold">Pil</span> satırına dokun,
+                          {' '}<span className="font-semibold">“Kısıtlama yok”</span> (Kısıtlanmamış) seçeneğini işaretle. Adı telefon markasına göre değişebilir.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1180,6 +1190,48 @@ export const SettingsTailwind: React.FC<SettingsTailwindProps> = ({ isOpen, onCl
                   </div>
                 </div>
               </section>
+
+              {/* Android uygulamasında analitik yok → anahtar gösterilmez */}
+              {analytics.available && (
+                <section className="space-y-1.5 pt-1">
+                  <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Gizlilik ve İstatistikler</h3>
+                  <div className="bg-gray-50/50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 space-y-2 shadow-xs">
+                    {/* Onay, Kaydet/İptal akışından bağımsızdır: anahtar değişince hemen uygulanır ve saklanır. */}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={analytics.granted}
+                      aria-describedby="analytics-consent-desc"
+                      disabled={!analytics.ready}
+                      onClick={() => void analytics.setConsent(!analytics.granted)}
+                      className="w-full flex items-center justify-between text-left disabled:opacity-60"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className={`p-2 rounded-lg transition-colors ${analytics.granted ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-500' : 'bg-gray-100 dark:bg-gray-800 text-gray-400'}`}>
+                          <ChartColumn size={16} />
+                        </span>
+                        <span>
+                          <span className="block text-sm font-semibold text-gray-700 dark:text-gray-200 leading-none">Kullanım İstatistikleri</span>
+                          <span className="block text-[0.625rem] text-gray-500 dark:text-gray-400 mt-1 leading-none">Anonim kullanım verisi (Google Analytics)</span>
+                        </span>
+                      </span>
+                      <span className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${analytics.granted ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
+                        <span className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${analytics.granted ? 'left-6' : 'left-1'}`} />
+                      </span>
+                    </button>
+                    <p id="analytics-consent-desc" className="text-[0.625rem] text-gray-500 dark:text-gray-400 leading-snug pl-1">
+                      Uygulamayı geliştirmeye yardımcı olmak için anonim kullanım istatistiklerinin toplanmasına izin verebilirsin.
+                      Mesai, izin, maaş ve kişisel girdilerin <span className="font-semibold">gönderilmez</span>. Varsayılan olarak kapalıdır;
+                      kapalıyken Google'a hiçbir istek gitmez. İstediğin zaman kapatabilirsin. Ayrıntılar: Bilgi → Gizlilik Politikası.
+                    </p>
+                    {analytics.needsRestart && (
+                      <p role="status" className="text-[0.625rem] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-xl p-2 leading-snug">
+                        Ölçüm durduruldu ve analitik çerezleri silindi. Tamamen sıfırlanması için uygulamayı yeniden başlat.
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
 
               <section className="space-y-1.5 pt-1">
                 <h3 className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest pl-1">Sürüm ve Güncelleme</h3>

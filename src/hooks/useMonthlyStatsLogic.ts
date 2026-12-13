@@ -7,6 +7,7 @@ import { getAttachmentForMonth } from '../utils/attachmentUtils';
 import { getAdvanceDuesForMonth, sumAdvanceDues, getAdvanceDueLines } from '../utils/advanceUtils';
 import { calculateSeverancePay, calculateNoticePay } from '../utils/salaryUtils';
 import { getIncomeTaxBrackets } from '../utils/incomeTaxUtils';
+import { getOvertimeDeductions } from '../utils/overtimeTaxUtils';
 import { calculateAnnualLeave } from '../utils/annualLeaveUtils';
 import { getUpcomingHolidays } from '../utils/holidayUtils';
 import { calcTotalHours } from '../types/overtime';
@@ -211,7 +212,9 @@ export function useMonthlyStatsLogic(currentDate: Date) {
   const currentTesRate = settings.hasTES ? (Number(settings.tesRate) || 3) : 0;
   const tesDeduction = settings.hasTES ? salarySum * (currentTesRate / 100) : 0;
 
-  const netOvertimePayment = Math.max(0, overtimeStats.total.payment - overtimeStats.mahsup.payment);
+  const overtimeBeforeTax = Math.max(0, overtimeStats.total.payment - overtimeStats.mahsup.payment);
+  const overtimeTax = getOvertimeDeductions(overtimeBeforeTax, monthlyGrossSalary, month, settings);
+  const netOvertimePayment = overtimeTax ? overtimeTax.net : overtimeBeforeTax;
   const netOvertimeHours = Math.max(0, monthlyTotal - overtimeStats.mahsup.hours);
 
   const effectiveAllowance = settings.showMealInExport ? allowanceData.total : 0;
@@ -243,7 +246,7 @@ export function useMonthlyStatsLogic(currentDate: Date) {
     annualLeaveInfo, upcomingHolidays,
     monthlyGrossSalary, bonus, salaryBase, salarySum,
     currentTesRate, tesDeduction,
-    netOvertimePayment, netOvertimeHours,
+    netOvertimePayment, netOvertimeHours, overtimeTax,
     effectiveAllowance, totalEarningsBeforeAttachment,
     attachmentRate, attachmentDeduction, finalEarnings, finalEarningsBeforeAdvance,
     advanceTotal, advanceCount, advanceDueLines,

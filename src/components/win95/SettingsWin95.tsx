@@ -1,3 +1,4 @@
+import { OvertimeTaxSettings } from '../OvertimeTaxSettings';
 import React from 'react';
 import { Calendar, Clock, AlertTriangle } from 'lucide-react';
 import { Modal, TitleBar, Tabs, Tab, Frame, Input, Checkbox, Button, Range } from '@react95/core';
@@ -7,6 +8,7 @@ import { useSettingsLogic, SettingsTab } from '../../hooks/useSettingsLogic';
 import { sanitizeAmountInput } from '../../utils/advanceUtils';
 import { useModalCenterPosition } from '../../hooks/useModalCenterPosition';
 import { useReminderPermissions } from '../../hooks/useReminderPermissions';
+import { useAnalyticsConsent } from '../../hooks/useAnalyticsConsent';
 import { InfoHelpWin95 } from './InfoHelpWin95';
 import { ATTACHMENT_HELP, ADVANCE_HELP, getWorkEndReminderHelp } from '../../utils/settingsHelpContent';
 import { addHoursToTime, calculateDailyGrossHours } from '../../utils/dateUtils';
@@ -72,6 +74,7 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
   } = useSettingsLogic(isOpen, onClose, currentDate);
 
   const reminderPermissions = useReminderPermissions();
+  const analytics = useAnalyticsConsent();
   const [webNotificationPermission, setWebNotificationPermission] = React.useState(() => getWebNotificationPermission());
 
   const position = useModalCenterPosition(360);
@@ -518,6 +521,7 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                 </div>
               </Frame>
 
+              <OvertimeTaxSettings win95 formData={formData} onChange={handleInputChange} />
               <Frame boxShadow="in" style={{ padding: 6 }}>
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>YASAL KESİNTİLER</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -890,6 +894,12 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                           Pil optimizasyonundan hariç tut
                         </Button>
                       )}
+                      {!reminderPermissions.batteryOptimizationIgnored && (
+                        <div style={{ fontSize: '0.5625rem', color: '#a00' }}>
+                          Açılan Uygulama bilgisi sayfasında Pil satırına dokunun,
+                          "Kısıtlama yok" (Kısıtlanmamış) seçeneğini işaretleyin. Adı telefon markasına göre değişebilir.
+                        </div>
+                      )}
                     </div>
                   </Frame>
                 )}
@@ -998,6 +1008,29 @@ export const SettingsWin95: React.FC<SettingsWin95Props> = ({ isOpen, onClose, c
                   )}
                 </div>
               </Frame>
+
+              {analytics.available && (
+                <Frame boxShadow="in" style={{ padding: 6 }}>
+                <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>GİZLİLİK VE İSTATİSTİKLER</div>
+                {/* Onay, Kaydet/İptal akışından bağımsızdır: işaretlenince hemen uygulanır ve saklanır. */}
+                <Checkbox
+                  checked={analytics.granted}
+                  disabled={!analytics.ready}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => void analytics.setConsent(e.target.checked)}
+                  label="Kullanım istatistiklerine izin ver (Google Analytics)"
+                />
+                <p style={{ fontSize: '0.5rem', marginTop: 6, opacity: 0.7 }}>
+                  Anonim kullanım verisi toplanmasına izin verirsiniz. Mesai, izin, maaş ve kişisel girdileriniz gönderilmez.
+                  Varsayılan olarak kapalıdır; kapalıyken Google'a hiçbir istek gitmez. İstediğiniz zaman kapatabilirsiniz.
+                  Ayrıntılar: Bilgi → Gizlilik Politikası.
+                </p>
+                {analytics.needsRestart && (
+                  <p role="status" style={{ fontSize: '0.5rem', marginTop: 4, fontWeight: 700 }}>
+                    Ölçüm durduruldu ve analitik çerezleri silindi. Tamamen sıfırlanması için uygulamayı yeniden başlatın.
+                  </p>
+                )}
+              </Frame>
+              )}
 
               <Frame boxShadow="in" style={{ padding: 6 }}>
                 <div style={{ fontSize: '0.625rem', fontWeight: 700, marginBottom: 4 }}>SÜRÜM VE GÜNCELLEME</div>

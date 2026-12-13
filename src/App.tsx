@@ -50,6 +50,10 @@ const AboutModal = lazy(() => import('./components/AboutModal').then(m => ({ def
 const DataBackupModal = lazy(() => import('./components/DataBackupModal').then(m => ({ default: m.DataBackupModal })));
 const UpdateModal = lazy(() => import('./components/UpdateModal').then(m => ({ default: m.UpdateModal })));
 const BilgiModal = lazy(() => import('./components/BilgiModal').then(m => ({ default: m.BilgiModal })));
+// Yıllık istatistik ekranı yalnızca açılınca gösterilen bir modal olduğundan
+// LAZY yüklenir — ana pakete girmez (ısı haritası + donut + hesaplama mantığı
+// yalnızca kullanıcı ekranı açtığında indirilir).
+const YearlyStats = lazy(() => import('./components/YearlyStats').then(m => ({ default: m.YearlyStats })));
 // Win95 arayüzü (React95 JS+CSS dahil) LAZY: varsayılan görünüm Windows 11 /
 // Klasik olduğundan ilk açılışta bu paket hiç indirilmez. Win95 seçilince
 // loadWin95Bundle() ile önden ısıtılır (bkz. main.tsx + useTheme.ts).
@@ -192,6 +196,7 @@ const App: React.FC = () => {
   const [isDataBackupOpen, setIsDataBackupOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isBilgiOpen, setIsBilgiOpen] = useState(false);
+  const [isYearlyStatsOpen, setIsYearlyStatsOpen] = useState(false);
 
   const updateAvailabilityChanged = useDepsChanged([updateInfo.hasUpdate]);
   if (updateAvailabilityChanged && updateInfo.hasUpdate) {
@@ -289,6 +294,12 @@ const App: React.FC = () => {
   const handleOpenDataBackup = useCallback(() => {
     setIsDataBackupOpen(true);
   }, []);
+
+  const handleOpenYearlyStats = useCallback(() => {
+    setIsYearlyStatsOpen(true);
+  }, []);
+
+  const handleCloseYearlyStats = useCallback(() => setIsYearlyStatsOpen(false), []);
 
   const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
   const handleCloseAbout = useCallback(() => setIsAboutModalOpen(false), []);
@@ -495,6 +506,9 @@ const App: React.FC = () => {
         {isBilgiOpen && (
           <BilgiModal isOpen={isBilgiOpen} onClose={handleCloseBilgi} win95Enabled={win95Enabled} />
         )}
+        {isYearlyStatsOpen && (
+          <YearlyStats isOpen={isYearlyStatsOpen} onClose={handleCloseYearlyStats} win95Enabled={win95Enabled} />
+        )}
       </Suspense>
       <Toast win95Enabled={win95Enabled} />
     </>
@@ -521,6 +535,7 @@ const App: React.FC = () => {
           onClearMonthlyStats={handleClearMonthlyStats}
           onOpenBilgi={() => setIsBilgiOpen(true)}
           onOpenAbout={() => setIsAboutModalOpen(true)}
+          onOpenYearlyStats={handleOpenYearlyStats}
           hasData={hasData}
           uiTheme={uiTheme}
           onSetUiTheme={setUiTheme}
@@ -611,6 +626,7 @@ const App: React.FC = () => {
           onClearMonthlyStats={handleClearMonthlyStats}
           onOpenBilgi={() => setIsBilgiOpen(true)}
           onOpenAbout={() => setIsAboutModalOpen(true)}
+          onOpenYearlyStats={handleOpenYearlyStats}
           canShare={hasData}
           canClear={hasData}
           uiTheme={uiTheme}
@@ -673,6 +689,7 @@ const App: React.FC = () => {
               onOpenBilgi={() => setIsBilgiOpen(true)}
               onToggleWin95={toggleWin95}
               onToggleWin11={toggleWin11}
+              onOpenYearlyStats={handleOpenYearlyStats}
               canShare={hasData}
               canClear={hasData}
               className="flex-shrink-0"

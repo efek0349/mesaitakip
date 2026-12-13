@@ -16,6 +16,7 @@ import com.efek0349.mesaitakip.plugins.AutoBackupSchedulerPlugin;
 import com.efek0349.mesaitakip.plugins.ReminderPermissionsPlugin;
 import com.efek0349.mesaitakip.holidays.HolidaySyncScheduler;
 import com.efek0349.mesaitakip.plugins.SecureTokenPlugin;
+import com.efek0349.mesaitakip.plugins.AnalyticsPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AutoBackupSchedulerPlugin.class);
         registerPlugin(ReminderPermissionsPlugin.class);
         registerPlugin(SecureTokenPlugin.class);
+        registerPlugin(AnalyticsPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Resmi/dini tatil verisini uygulama kapalıyken de periyodik olarak

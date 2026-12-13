@@ -3,6 +3,7 @@ import { TaskBar, List, Frame } from '@react95/core';
 import {
   Settings as SettingsIcon,
   Download,
+  ChartColumn,
   Share2,
   Trash2,
   AlertTriangle,
@@ -39,6 +40,7 @@ interface Win95ShellProps {
   onClearMonthlyStats: () => void;
   onOpenBilgi: () => void;
   onOpenAbout: () => void;
+  onOpenYearlyStats: () => void;
   canShare: boolean;
   canClear: boolean;
   uiTheme: UiTheme;
@@ -52,6 +54,7 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
   onClearMonthlyStats,
   onOpenBilgi,
   onOpenAbout,
+  onOpenYearlyStats,
   canShare,
   canClear,
   uiTheme,
@@ -88,6 +91,9 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
       >
         <List.Item icon={<SettingsIcon size={16} />} onClick={onOpenSettings} style={compactItemStyle}>
           Ayarlar
+        </List.Item>
+        <List.Item icon={<ChartColumn size={16} />} onClick={onOpenYearlyStats} style={compactItemStyle}>
+          İstatistikler
         </List.Item>
         <List.Item icon={<Download size={16} />} onClick={onOpenDataBackup} style={compactItemStyle}>
           Veri Yedekle
@@ -145,6 +151,7 @@ export const Win95Shell: React.FC<Win95ShellProps> = React.memo(({
     [
       onOpenSettings,
       onOpenDataBackup,
+      onOpenYearlyStats,
       isShareAvailable,
       canShare,
       onShareMonthlyStats,

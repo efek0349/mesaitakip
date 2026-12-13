@@ -12,22 +12,9 @@
       }
     </script>
 
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-WHK8KLQS');</script>
-    <!-- End Google Tag Manager -->
-
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FDDVWMXF4F"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-FDDVWMXF4F');
-    </script>
+    <!-- Analitik (Google Analytics / Tag Manager) burada YÜKLENMEZ:
+         yalnızca kullanıcı Ayarlar → Sistem'de onay verirse src/utils/analyticsConsent.ts
+         betikleri dinamik olarak ekler. (Onay vermeyen kullanıcıda Google'a istek gitmez.) -->
 
     <link id="app-favicon" rel="icon" type="image/png" href="/app_icon_win11.png" />
     <link rel="manifest" href="/manifest.json" />
@@ -113,11 +100,6 @@
     </style>
   </head>
   <body>
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WHK8KLQS"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
-
     <div id="root">
       <!-- Google Botları için Uygulama Açıklaması -->
       <!-- Bu içerik React yüklendiğinde otomatik olarak temizlenecektir -->

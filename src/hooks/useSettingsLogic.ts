@@ -10,7 +10,7 @@ import { showToast } from '../utils/toastUtils';
 import { getAttachmentForMonth } from '../utils/attachmentUtils';
 import { calculateSeverancePay, calculateNoticePay } from '../utils/salaryUtils';
 import { calculateAnnualLeave } from '../utils/annualLeaveUtils';
-import { calculateGrossToNet, getIncomeTaxBrackets, getMinimumWageGross, DEFAULT_INCOME_TAX_BRACKETS, DEFAULT_MINIMUM_WAGE_GROSS } from '../utils/incomeTaxUtils';
+import { calculateGrossToNet, getIncomeTaxBrackets, getMinimumWageGross, getDeductionRates, DEFAULT_INCOME_TAX_BRACKETS, DEFAULT_MINIMUM_WAGE_GROSS } from '../utils/incomeTaxUtils';
 
 export type SettingsTab = 'general' | 'salary' | 'tax' | 'severance' | 'system';
 
@@ -36,8 +36,13 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
     shiftSystemType: settings.shiftSystemType ?? '2-shift',
     shiftStartDate: settings.shiftStartDate ?? getDateKey(new Date()),
     shiftInitialType: settings.shiftInitialType ?? 'day',
-    severanceCeiling: settings.severanceCeiling ?? 64948.77,
+    severanceCeiling: settings.severanceCeiling ?? 73729.87,
     useOfficialRates: settings.useOfficialRates ?? true,
+    deductOvertimeTax: settings.deductOvertimeTax ?? false,
+    overtimeGrossSalary: settings.overtimeGrossSalary,
+    sgkEmployeeRate: settings.sgkEmployeeRate ?? 14,
+    unemploymentRate: settings.unemploymentRate ?? 1,
+    stampTaxRate: settings.stampTaxRate ?? 0.759,
     severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
     severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
     usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
@@ -76,8 +81,13 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
       shiftSystemType: shiftForDate?.systemType || settings.shiftSystemType || '2-shift',
       shiftStartDate: shiftForDate?.startDate || settings.shiftStartDate || getDateKey(new Date()),
       shiftInitialType: shiftForDate?.initialType || settings.shiftInitialType || 'day',
-      severanceCeiling: settings.severanceCeiling ?? 64948.77,
+      severanceCeiling: settings.severanceCeiling ?? 73729.87,
       useOfficialRates: settings.useOfficialRates ?? true,
+      deductOvertimeTax: settings.deductOvertimeTax ?? false,
+      overtimeGrossSalary: settings.overtimeGrossSalary,
+      sgkEmployeeRate: settings.sgkEmployeeRate ?? 14,
+      unemploymentRate: settings.unemploymentRate ?? 1,
+      stampTaxRate: settings.stampTaxRate ?? 0.759,
       severanceStampTaxRate: settings.severanceStampTaxRate ?? 0.759,
       severanceBaseGross: settings.severanceBaseGross ?? 33030.00,
       usedAnnualLeaveDays: settings.usedAnnualLeaveDays ?? 0,
@@ -244,7 +254,8 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
       'taxBracket2Limit', 'taxBracket2Rate',
       'taxBracket3Limit', 'taxBracket3Rate',
       'taxBracket4Limit', 'taxBracket4Rate',
-      'taxBracket5Rate'
+      'taxBracket5Rate',
+      'overtimeGrossSalary', 'sgkEmployeeRate', 'unemploymentRate', 'stampTaxRate'
     ];
 
     if (numericFields.includes(field)) {
@@ -388,6 +399,7 @@ export function useSettingsLogic(isOpen: boolean, onClose: () => void, currentDa
     return calculateGrossToNet(gross, Number(taxCalcCumulativeBase) || 0, {
       brackets: getIncomeTaxBrackets(formData),
       minimumWageGross: getMinimumWageGross(formData),
+      rates: getDeductionRates(formData),
     });
   }, [taxCalcGross, taxCalcCumulativeBase, formData]);
 

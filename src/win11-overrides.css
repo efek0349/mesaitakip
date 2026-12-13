@@ -583,9 +583,16 @@ html.win11-mode .win11-start-count {
 }
 
 html.win11-mode .win11-start-grid {
+  /* TEK SATIR: kutucuklar alt alta sarmalanmaz. Sığmazsa satır yatay
+     kaydırılır (mobilde 7 kutucuk tek satırda kalır). */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(76px, 1fr);
   gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
 }
 
 html.win11-mode .win11-start-tile {
@@ -649,6 +656,10 @@ html.win11-mode .win11-tone-blue {
 
 html.win11-mode .win11-tone-green {
   background: linear-gradient(145deg, #2fbf8f, #0b8a63);
+}
+
+html.win11-mode .win11-tone-sky {
+  background: linear-gradient(145deg, #38bdf8, #0284c7);
 }
 
 html.win11-mode .win11-tone-indigo {
@@ -931,7 +942,7 @@ html.win11-mode .win11-titlebar button:focus-visible {
   }
 
   html.win11-mode .win11-start-grid {
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    grid-auto-columns: minmax(72px, 1fr);
   }
 }
 

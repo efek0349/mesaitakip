@@ -20,6 +20,7 @@ export function loadWin95Bundle(): Promise<unknown> {
       // bunları da önden ısıtıyoruz ki Win95 ilk çiziminde Suspense beklemesin.
       import('./components/win95/CalendarWin95'),
       import('./components/win95/MonthlyStatsWin95'),
+      import('./components/win95/YearlyStatsWin95'),
       import('./components/win95/ToastWin95'),
     ]).catch((error) => {
       // Yükleme başarısız olsa bile uygulama çalışmaya devam etsin; lazy

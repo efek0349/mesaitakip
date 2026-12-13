@@ -57,7 +57,7 @@ const defaultSettings: SalarySettings = {
   allowanceHistory: {},
   allowanceStartDate: '',
   employmentStartDate: '',
-  severanceCeiling: 64948.77,
+  severanceCeiling: 73729.87,
   useOfficialRates: true,
   severanceStampTaxRate: 0.759,
   severanceBaseGross: 33030.00,
@@ -151,6 +151,11 @@ const loadGlobalSettings = async () => {
           advanceHistory: sanitizeAdvanceHistory(parsedSettings.advanceHistory)
         };
         
+        // Eski varsayılan kıdem tavanı kayıtlı kaldıysa 1 Temmuz 2026 tavanına yükselt.
+        if (globalSettings.severanceCeiling === 64948.77) {
+          globalSettings.severanceCeiling = 73729.87;
+        }
+
         if (globalSettings.dailyWorkingHours === undefined) {
           globalSettings.dailyWorkingHours = globalSettings.isSaturdayWork ? 7.5 : 9;
         }

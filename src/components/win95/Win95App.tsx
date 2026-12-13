@@ -26,6 +26,7 @@ interface Win95AppProps {
   onClearMonthlyStats: () => void;
   onOpenBilgi: () => void;
   onOpenAbout: () => void;
+  onOpenYearlyStats: () => void;
   hasData: boolean;
   uiTheme: UiTheme;
   onSetUiTheme: (theme: UiTheme) => void;
@@ -63,6 +64,7 @@ export const Win95App: React.FC<Win95AppProps> = ({
   onClearMonthlyStats,
   onOpenBilgi,
   onOpenAbout,
+  onOpenYearlyStats,
   hasData,
   uiTheme,
   onSetUiTheme,
@@ -267,6 +269,7 @@ export const Win95App: React.FC<Win95AppProps> = ({
           onClearMonthlyStats={onClearMonthlyStats}
           onOpenBilgi={onOpenBilgi}
           onOpenAbout={onOpenAbout}
+          onOpenYearlyStats={onOpenYearlyStats}
           canShare={hasData}
           canClear={hasData}
           uiTheme={uiTheme}

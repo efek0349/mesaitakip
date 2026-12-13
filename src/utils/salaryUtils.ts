@@ -50,7 +50,7 @@ export const calculateSeverancePay = (settings: SalarySettings, _monthSalary: Mo
   const monthlyTravel = travel * 26;
   const totalExtraGross = monthlyMeal + monthlyTravel;
 
-  const effectiveBase = Math.min(baseGross + totalExtraGross, settings.severanceCeiling || 64948.77);
+  const effectiveBase = Math.min(baseGross + totalExtraGross, settings.severanceCeiling || 73729.87);
   
   const grossSeverance = (effectiveBase / 365.25) * totalDays;
   const stampTax = grossSeverance * ((settings.severanceStampTaxRate || 0.759) / 100);

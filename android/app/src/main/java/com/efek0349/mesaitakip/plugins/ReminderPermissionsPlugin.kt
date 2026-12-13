@@ -63,25 +63,25 @@ class ReminderPermissionsPlugin : Plugin() {
     }
 
     /**
-     * Kullanıcıyı sistemin "Pil optimizasyonu" listesine götürür (Tüm uygulamalar →
-     * Mesai Takip → "Optimize etme").
+     * Kullanıcıyı uygulamanın "Uygulama bilgisi" sayfasına götürür; oradan Pil → "Kısıtlama yok"
+     * (Kısıtlanmamış) seçilir.
      *
-     * Eskiden ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS kullanılıyordu; bu tek dokunuşluk
-     * diyalog, manifestte REQUEST_IGNORE_BATTERY_OPTIMIZATIONS izni olmadan açılmıyor
-     * (sistem isteği sessizce yok sayıyor, istisna da fırlatmadığı için aşağıdaki yedek de
-     * devreye girmiyordu — buton "hiçbir şey yapmıyormuş" gibi görünüyordu). Bu izin ayrıca
-     * Google Play politikasında kısıtlı. İzin gerektirmeyen liste ekranı her durumda çalışır.
+     * NEDEN ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS DEĞİL: o ekran sistemin "Pil
+     * optimizasyonu" listesini açar. Samsung One UI ve Android 12+ cihazlarda bu liste
+     * "Uygulama pil tasarrufu" ekranına dönüşüyor ve orada yalnızca "Uygulamaları uyut /
+     * Pil tasarrufu" seçenekleri var; gerçek ayar ("Kısıtlama yok") burada bulunmuyor, kullanıcı
+     * yanlış yere yönlendirilmiş oluyordu. Gerçek ayar Uygulama bilgisi → Pil sayfasında.
+     *
+     * NEDEN ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS DEĞİL: tek dokunuşluk diyalog
+     * manifestte REQUEST_IGNORE_BATTERY_OPTIMIZATIONS izni olmadan açılmıyor ve bu izin
+     * Google Play politikasında kısıtlı.
+     *
+     * checkStatus() → isIgnoringBatteryOptimizations(): "Kısıtlama yok" seçilince true döner,
+     * uyarı kendiliğinden kaybolur.
      */
     @PluginMethod
     fun openBatteryOptimizationSettings(call: PluginCall) {
-        try {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            call.resolve()
-        } catch (e: Exception) {
-            // Bazı OEM'lerde bu ekran olmayabilir; uygulama ayrıntıları sayfasına düş.
-            openAppDetailsSettings(call)
-        }
+        openAppDetailsSettings(call)
     }
 
     private fun openAppDetailsSettings(call: PluginCall) {

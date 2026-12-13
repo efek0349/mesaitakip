@@ -181,9 +181,51 @@
     <h2><span class="icon">🔐</span> Veri Güvenliği</h2>
     <ul>
       <li>Uygulama verileriniz cihazınızın güvenli depolama alanında saklanır</li>
-      <li>Üçüncü taraf analitik, reklam veya izleme araçları kullanılmamaktadır</li>
+      <li>Uygulamada reklam yoktur ve verileriniz reklam amacıyla kullanılmaz ya da satılmaz</li>
+      <li><strong>Reklam yoktur ve reklam amaçlı izleme yapılmaz.</strong> Anonim kullanım istatistikleri için (Android uygulamasında Google Analytics for Firebase, web sürümünde Google Analytics / Google Tag Manager) veri yalnızca <strong>sizin onayınızla</strong> toplanır; varsayılan olarak kapalıdır (ayrıntılar için aşağıdaki &laquo;Analitik ve Kullanım İstatistikleri&raquo; bölümüne bakın)</li>
+      <li>Mesai, izin, maaş, kesinti ve ad-soyad gibi girdileriniz analitik araçlarına gönderilmez</li>
       <li>Google OAuth token'ları cihazın yerel depolama alanında şifreli olarak tutulur</li>
-      <li>Uygulama internet bağlantısını yalnızca: Google Drive yedekleme, dini bayram takvimi güncellemesi ve uygulama güncelleme kontrolü için kullanır</li>
+      <li>Uygulama internet bağlantısını yalnızca: Google Drive yedekleme, resmi/dini tatil takvimi ve oran güncellemesi, uygulama güncelleme kontrolü ve (yalnızca onayınızla) anonim kullanım istatistikleri için kullanır</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="icon">📊</span> Analitik ve Kullanım İstatistikleri</h2>
+    <p>
+      Uygulamanın nasıl kullanıldığını anlamak ve geliştirmek için, Android uygulamasında
+      <strong>Google Analytics for Firebase</strong>, web sürümünde <strong>Google Analytics</strong> ve
+      <strong>Google Tag Manager</strong> kullanılabilir. Bu hizmetler Google LLC tarafından sağlanır.
+    </p>
+    <div class="highlight">
+      ✅ Kullanım istatistikleri <strong>hem Android uygulamasında hem web sürümünde varsayılan olarak kapalıdır</strong>.
+      Siz izin vermedikçe analitik veri toplanmaz ve Google'a hiçbir veri gönderilmez (web'de analitik betikleri
+      yüklenmez, Android'de analitik SDK'sı toplamayı başlatmaz). İznin verildiği veya geri alındığı yer:
+      <strong>Ayarlar → Sistem → Gizlilik ve İstatistikler</strong>.
+    </div>
+    <p><strong>İzin verirseniz toplanabilecek anonim veriler</strong> (Google'ın standart analitik yapısına göre):</p>
+    <ul>
+      <li>Görüntülenen sayfa/ekran ve oturum süresi gibi genel kullanım bilgileri</li>
+      <li>Cihaz türü, işletim sistemi, tarayıcı, ekran çözünürlüğü ve dil bilgisi</li>
+      <li>IP adresinden türetilen yaklaşık (şehir/ülke düzeyinde) konum</li>
+      <li>Android uygulamasında: uygulama sürümü, ilk açılış ve oturum bilgileri ile rastgele oluşturulan bir uygulama örneği kimliği</li>
+      <li>Web sürümünde, analitik amaçlı çerez veya benzeri tanımlayıcılar</li>
+      <li><strong>Reklam kimliği (AD_ID) toplanmaz</strong> ve reklam kişiselleştirme kapalıdır</li>
+    </ul>
+    <p><strong>Toplanmayanlar:</strong> Uygulama kodu; mesai saatlerinizi, izin kayıtlarınızı, maaş ve
+      kesinti bilgilerinizi, ad-soyadınızı veya Google Drive yedeklerinizi analitik araçlarına
+      göndermez.</p>
+    <ul>
+      <li>Bu veriler reklam kişiselleştirme veya üçüncü kişilere satış amacıyla kullanılmaz</li>
+      <li>Verilerin Google tarafından işlenmesi
+        <a href="https://policies.google.com/technologies/partner-sites" target="_blank">Google'ın veri kullanım koşullarına</a>
+        tabidir</li>
+      <li>İznimi geri alma: Ayarlar'daki anahtarı kapattığınızda ölçüm durdurulur. Android'de cihazdaki analitik
+        verisi ve uygulama örneği kimliği sıfırlanır; web'de analitik çerezleri silinir (tam sıfırlanma için
+        web sürümünde uygulamayı yeniden başlatmanız önerilir)</li>
+      <li>İzin vermeseniz de uygulamanın tüm özellikleri aynen çalışır</li>
+      <li>Ek olarak web sürümünde
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank">Google Analytics devre dışı bırakma eklentisini</a>
+        veya tarayıcınızın içerik/izleyici engelleme özelliğini de kullanabilirsiniz</li>
     </ul>
   </div>
 
@@ -191,6 +233,10 @@
     <h2><span class="icon">🌐</span> Üçüncü Taraf Hizmetler</h2>
     <p>Uygulama yalnızca aşağıdaki üçüncü taraf hizmetleri kullanır:</p>
     <ul>
+      <li>
+        <strong>Google Analytics for Firebase (Android), Google Analytics ve Google Tag Manager (web)</strong> — Anonim kullanım istatistikleri için (yalnızca onayınızla).
+        <a href="https://policies.google.com/privacy" target="_blank">Google Gizlilik Politikası</a>
+      </li>
       <li>
         <strong>Google OAuth 2.0</strong> — Kimlik doğrulama için.
         <a href="https://policies.google.com/privacy" target="_blank">Google Gizlilik Politikası</a>
@@ -235,7 +281,7 @@
     </ul>
   </div>
 
-  <p class="updated">Son güncelleme: Haziran 2026</p>
+  <p class="updated">Son güncelleme: Aralık 2026</p>
 
 </main>
 

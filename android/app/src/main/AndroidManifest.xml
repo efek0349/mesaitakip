@@ -12,6 +12,20 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- Kullanım istatistikleri (Firebase Analytics): varsayılan KAPALI (opt-in).
+             Kullanıcı Ayarlar → Sistem → Gizlilik ve İstatistikler'de izin verirse
+             AnalyticsPlugin.kt toplamayı açar; kapatırsa durdurur ve yerel veriyi sıfırlar.
+             Reklam kimliği toplanmaz ve reklam kişiselleştirme kapalıdır. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -125,6 +139,11 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Firebase Analytics bu izni kendiliğinden ekler (reklam kimliği). Uygulamada reklam yok ve
+         reklam kimliği toplanmıyor; bu yüzden birleşik manifestten çıkarılır (Play Console'daki
+         "reklam kimliği" beyanıyla uyumlu: kullanılmıyor). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <!-- Dosya seçme ve yedek klasörü Storage Access Framework (SAF) ile çalışıyor; galeri/medya
          veya genel depolama izni GEREKMİYOR. Kurulumda kullanıcıya "fotoğraf, video, ses"

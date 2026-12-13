@@ -1,7 +1,7 @@
 {
-  "name": "vite-react-typescript-starter",
+  "name": "mesaitakip",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.5.4",
   "type": "module",
   "author": {
     "name": "efek0349",
@@ -23,6 +23,7 @@
     "preview": "vite preview",
     "typecheck": "node node_modules/tsc7/bin/tsc --noEmit -p tsconfig.app.json && node node_modules/tsc7/bin/tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
+    "test": "vitest run",
     "deploy": "gh-pages -d dist -r git@github.com-mesaitakip:mesaitakip/mesaitakip.github.io.git",
     "build:android": "vite build && npx cap sync android && npx cap open android"
   },
@@ -67,7 +68,8 @@
     "tsc7": "npm:typescript@^7.0.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "tar": "^8.1.2",

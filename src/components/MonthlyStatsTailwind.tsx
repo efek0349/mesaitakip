@@ -20,7 +20,7 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
     annualLeaveInfo, upcomingHolidays,
     bonus, salaryBase,
     currentTesRate, tesDeduction,
-    netOvertimePayment, netOvertimeHours,
+    netOvertimePayment, netOvertimeHours, overtimeTax,
     attachmentRate, attachmentDeduction, finalEarnings,
     advanceTotal, advanceCount, advanceDueLines,
     settings,
@@ -168,6 +168,22 @@ export const MonthlyStatsTailwind: React.FC<MonthlyStatsTailwindProps> = ({ curr
                     <span className="text-[0.6875rem] font-black leading-none text-red-100">
                       -₺{attachmentDeduction.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </span>
+                  </div>
+                )}
+                {overtimeTax && (
+                  <div className="border-t border-white/5 pt-1.5" data-testid="vergi-blogu">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[0.625rem] text-amber-200 font-black leading-none">{(settings.overtimeTaxFromNet ?? true) ? 'VERGİ (bordro karşılığı)' : 'VERGİ (mesaiden)'}</span>
+                      <span className="text-[0.6875rem] font-black leading-none text-amber-100">{(settings.overtimeTaxFromNet ?? true) ? '' : '-'}₺{overtimeTax.total.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                    </div>
+                    <ul className="mt-1.5 space-y-1 pl-3">
+                      {([['Brüt karşılığı', overtimeTax.gross], ['SGK', -overtimeTax.sgk], ['İşsizlik', -overtimeTax.unemployment], ['Gelir vergisi', -overtimeTax.incomeTax], ['Damga vergisi', -overtimeTax.stampTax]] as const).map(([label, value]) => (
+                        <li key={label} className="flex items-center justify-between text-[0.5625rem] font-bold leading-none text-amber-100/80">
+                          <span>{label}</span>
+                          <span>{value < 0 ? '-' : ''}₺{Math.abs(value).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
                 {/* AVANS — kartın HER ZAMAN en alt bloğu (haciz, TES vb. ne olursa olsun). Üstte toplam, altında

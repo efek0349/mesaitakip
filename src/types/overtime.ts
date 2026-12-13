@@ -145,6 +145,12 @@ export interface TaxSettings {
    * girer/düzenler ve otomatik sync bu alanlara DOKUNMAZ.
    */
   useOfficialRates?: boolean;
+  deductOvertimeTax?: boolean;   // Fazla mesaiden yasal kesinti yapılsın mı (varsayılan: hayır)
+  overtimeTaxFromNet?: boolean;  // true (varsayılan): net mesai sabit, brüt karşılığı gösterilir
+  overtimeGrossSalary?: number;  // Boş/0: netten tahmin edilir
+  sgkEmployeeRate?: number;      // %
+  unemploymentRate?: number;     // %
+  stampTaxRate?: number;         // %
   /** rates.json'daki "updated" alanı (YYYY-MM-DD) — UI'da "son güncelleme" göstermek için. */
   ratesLastUpdated?: string;
 }

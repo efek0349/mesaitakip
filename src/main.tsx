@@ -18,6 +18,7 @@ import './win95-overrides.css';
 import './win11-overrides.css';
 import { initializeViewportHandler } from './utils/androidUtils';
 import { loadWin95Bundle } from './loadWin95Bundle';
+import { initAnalyticsConsent } from './utils/analyticsConsent';
 
 // Açılışta tema Win95 kayıtlıysa React95 JS+CSS paketini React mount olmadan
 // HEMEN indirmeye başla — böylece Win95 arayüzü görünürken stiller de hazır olur.
@@ -68,6 +69,9 @@ if ('serviceWorker' in navigator && !isCapacitorNative) {
     });
   }
 }
+
+// Kullanım istatistikleri: kayıtlı onay varsa yükle, yoksa Google'a hiç istek gitmez.
+void initAnalyticsConsent();
 
 createRoot(rootElement).render(
   <StrictMode>

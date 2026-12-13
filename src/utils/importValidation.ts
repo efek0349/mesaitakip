@@ -378,6 +378,10 @@ const SETTINGS_RULES: Record<string, Rule> = {
   taxBracket4Limit: num(0, 100_000_000_000), taxBracket4Rate: num(0, 100),
   taxBracket5Rate: num(0, 100),
   useOfficialRates: bool,
+  deductOvertimeTax: bool,
+  overtimeTaxFromNet: bool,
+  overtimeGrossSalary: num(0, 100_000_000_000),
+  sgkEmployeeRate: num(0, 100), unemploymentRate: num(0, 100), stampTaxRate: num(0, 100),
   ratesLastUpdated: dateOrEmpty,
 };
 
